@@ -1,0 +1,13 @@
+node_modules
+backend/node_modules
+backend/dist
+.env
+.env.*
+backend/.env
+backend/.env.*
+!.env.example
+!backend/.env.example
+npm-debug.log
+.git
+README.md
+docker-compose.yml
