@@ -1,0 +1,2215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Dengue Zap! — Aedes Defense | ISc 2027</title>
+  <style>
+    :root {
+      --bg-top: #091326;
+      --bg-bottom: #122647;
+      --panel-bg: rgba(11, 23, 46, 0.88);
+      --panel-border: rgba(56, 189, 248, 0.35);
+      --accent-cyan: #38bdf8;
+      --accent-yellow: #facc15;
+      --accent-green: #22c55e;
+      --accent-red: #ef4444;
+      --isc-navy: #1b3668;
+      --isc-blue: #1e5aa8;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-top);
+      color: var(--text-main);
+      touch-action: none;
+    }
+
+    #game-wrapper {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Ultra-Compact Top HUD for Mobile Play Space */
+    #top-hud {
+      position: absolute;
+      top: env(safe-area-inset-top, 0px);
+      left: 0;
+      right: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 5px 8px;
+      background: rgba(8, 17, 36, 0.82);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-bottom: 1px solid rgba(56, 189, 248, 0.25);
+      font-size: 11px;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: nowrap;
+    }
+
+    .brand-chip {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: #ffffff;
+      color: var(--isc-navy);
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-weight: 800;
+      font-size: 10px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .brand-chip img {
+      height: 16px;
+      width: auto;
+      display: block;
+    }
+
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      background: rgba(15, 31, 61, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      padding: 3px 6px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .stat-pill .val {
+      color: var(--accent-yellow);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .champ-pill {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      background: rgba(250, 204, 21, 0.14);
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      color: #fef08a;
+      padding: 3px 6px;
+      border-radius: 6px;
+      font-size: 10.5px;
+      font-weight: 700;
+      max-width: 115px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .mini-batt {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      background: rgba(15, 31, 61, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      padding: 3px 6px;
+      border-radius: 6px;
+    }
+
+    .batt-track {
+      width: 28px;
+      height: 8px;
+      background: #1e293b;
+      border-radius: 3px;
+      overflow: hidden;
+      border: 1px solid #475569;
+    }
+
+    .batt-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--accent-green);
+      transition: width 0.08s linear, background-color 0.2s;
+    }
+
+    .hud-btn {
+      background: rgba(30, 58, 138, 0.65);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #e0f2fe;
+      border-radius: 6px;
+      padding: 3px 6px;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .hud-btn.active {
+      background: rgba(250, 204, 21, 0.22);
+      border-color: var(--accent-yellow);
+      color: var(--accent-yellow);
+    }
+
+    /* Full-Screen Game Canvas */
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: none;
+    }
+
+    /* Auto-Fading Science Tip Toast */
+    #science-toast {
+      position: absolute;
+      bottom: calc(env(safe-area-inset-bottom, 8px) + 12px);
+      left: 12px;
+      right: 88px;
+      z-index: 15;
+      pointer-events: none;
+      background: rgba(11, 23, 46, 0.86);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 11.5px;
+      line-height: 1.3;
+      color: #e2e8f0;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    #science-toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    #science-toast strong {
+      color: var(--accent-yellow);
+    }
+
+    /* Compact Floating ZAP Button for Two-Thumb Mobile Play */
+    #zap-btn {
+      position: absolute;
+      bottom: calc(env(safe-area-inset-bottom, 10px) + 14px);
+      right: 14px;
+      z-index: 18;
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      border: 2.5px solid #facc15;
+      background: radial-gradient(circle at 30% 30%, #f59e0b, #b45309);
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+      box-shadow: 0 4px 16px rgba(245, 158, 11, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    #zap-btn:active, #zap-btn.pressed {
+      transform: scale(0.92);
+      background: radial-gradient(circle at 30% 30%, #fef08a, #eab308);
+      color: #0f172a;
+      box-shadow: 0 0 24px rgba(250, 204, 21, 0.9);
+    }
+
+    /* Modals (Start, Leaderboard, Game Over) */
+    .overlay-modal {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      background: rgba(6, 13, 28, 0.85);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      overflow-y: auto;
+    }
+
+    .overlay-modal.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      max-height: 94vh;
+      overflow-y: auto;
+      background: linear-gradient(165deg, #0f1e3d 0%, #091326 100%);
+      border: 1.5px solid rgba(56, 189, 248, 0.4);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      text-align: center;
+    }
+
+    .event-banner {
+      background: #ffffff;
+      color: var(--isc-navy);
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      text-align: left;
+    }
+
+    .event-banner img {
+      height: 36px;
+      width: auto;
+      flex-shrink: 0;
+    }
+
+    .event-banner-text {
+      font-size: 11px;
+      line-height: 1.25;
+      font-weight: 700;
+      color: var(--isc-navy);
+    }
+
+    .event-banner-text span {
+      display: block;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--isc-blue);
+      margin-top: 2px;
+    }
+
+    .game-title {
+      font-size: 21px;
+      font-weight: 900;
+      background: linear-gradient(90deg, #38bdf8, #facc15);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 2px;
+    }
+
+    .game-subtitle {
+      font-size: 12px;
+      color: #cbd5e1;
+      margin-bottom: 10px;
+    }
+
+    .champion-box {
+      background: rgba(250, 204, 21, 0.12);
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      border-radius: 10px;
+      padding: 6px 10px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      color: #fef08a;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .legend-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+      text-align: left;
+    }
+
+    .legend-item {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 11px;
+      line-height: 1.25;
+    }
+
+    .legend-item strong {
+      display: block;
+      font-size: 11.5px;
+    }
+
+    .primary-btn {
+      width: 100%;
+      padding: 11px 14px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(90deg, #0284c7, #2563eb);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.45);
+    }
+
+    .primary-btn:active {
+      transform: scale(0.98);
+    }
+
+    .secondary-btn {
+      width: 100%;
+      margin-top: 8px;
+      padding: 8px 12px;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.75);
+      color: #bae6fd;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* End Game Stats & Name Entry */
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin: 8px 0;
+    }
+
+    .s-box {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 8px;
+      padding: 6px 4px;
+    }
+
+    .s-box .s-lbl {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .s-box .s-val {
+      font-size: 16px;
+      font-weight: 900;
+      color: var(--accent-yellow);
+    }
+
+    .record-badge {
+      display: inline-block;
+      background: linear-gradient(90deg, #f59e0b, #eab308);
+      color: #0f172a;
+      font-weight: 900;
+      font-size: 11.5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+
+    .name-form {
+      display: flex;
+      gap: 6px;
+      margin: 8px 0;
+    }
+
+    .name-form input {
+      flex: 1;
+      min-width: 0;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1.5px solid rgba(56, 189, 248, 0.5);
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .name-form input:focus {
+      border-color: var(--accent-yellow);
+    }
+
+    .save-btn {
+      padding: 9px 14px;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent-green);
+      color: #052e16;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .save-btn:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+
+    /* Optional Prize Claim Contact Fields (matching existing dark theme) */
+    .prize-toggle {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 4px 0 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #fde68a;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .prize-toggle input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: #facc15;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .prize-fields {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      margin: 0 0 8px;
+    }
+
+    .prize-fields.show {
+      display: flex;
+    }
+
+    .prize-fields input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 600;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .prize-fields input:focus {
+      border-color: var(--accent-yellow);
+    }
+
+    .prize-privacy-note {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-align: left;
+      margin-top: -2px;
+    }
+
+    /* Share & Download Action Row on Game Over */
+    .share-action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 8px 0 2px;
+    }
+
+    .fb-share-btn, .dl-score-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: none;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .fb-share-btn {
+      background: #1877f2;
+      color: #ffffff;
+    }
+
+    .dl-score-btn {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      color: #e0f2fe;
+    }
+
+    .fb-share-btn:active, .dl-score-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Compact invite spacing inside streamlined Game Over modal */
+    #gameover-modal .isc-invite-glow {
+      margin-top: 8px;
+      padding: 9px 10px;
+    }
+
+    #gameover-modal .isc-congrats-heading {
+      font-size: 12px;
+      margin-bottom: 3px;
+    }
+
+    #gameover-modal .isc-free-highlight {
+      font-size: 13.5px;
+      margin: 2px 0 6px;
+    }
+
+    #gameover-modal .isc-glow-btn {
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+
+    #gameover-modal .isc-tap-hint {
+      margin-top: 4px;
+      font-size: 10px;
+    }
+
+    /* Leaderboard Table */
+    .lb-wrap {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 10px;
+      padding: 8px;
+      margin: 8px 0;
+      text-align: left;
+    }
+
+    .lb-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--accent-cyan);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .lb-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 6px;
+      border-radius: 6px;
+      font-size: 12px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    .lb-row:last-child {
+      border-bottom: none;
+    }
+
+    .lb-row.highlight {
+      background: rgba(56, 189, 248, 0.2);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+    }
+
+    .lb-rank {
+      width: 26px;
+      font-weight: 800;
+      color: var(--accent-yellow);
+    }
+
+    .lb-name {
+      flex: 1;
+      font-weight: 700;
+      color: #f1f5f9;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      padding-right: 8px;
+    }
+
+    .lb-score {
+      font-weight: 900;
+      color: #38bdf8;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* GLOWING & HIGH-VISIBILITY ISc 2027 PRE-REGISTRATION SPOTLIGHT */
+    @keyframes neonPulseBorder {
+      0%, 100% {
+        box-shadow: 0 0 14px rgba(250, 204, 21, 0.55), 0 0 28px rgba(56, 189, 248, 0.35), inset 0 0 12px rgba(250, 204, 21, 0.15);
+        border-color: #facc15;
+      }
+      50% {
+        box-shadow: 0 0 24px rgba(250, 204, 21, 0.9), 0 0 42px rgba(56, 189, 248, 0.65), inset 0 0 18px rgba(56, 189, 248, 0.25);
+        border-color: #38bdf8;
+      }
+    }
+
+    @keyframes textShimmer {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    @keyframes btnGlow {
+      0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 0 14px rgba(250, 204, 21, 0.8), 0 0 26px rgba(245, 158, 11, 0.6);
+      }
+      50% {
+        transform: scale(1.03);
+        box-shadow: 0 0 22px rgba(254, 240, 138, 1), 0 0 38px rgba(250, 204, 21, 0.95);
+      }
+    }
+
+    .isc-invite-glow {
+      position: relative;
+      margin-top: 12px;
+      background: radial-gradient(circle at top, rgba(30, 64, 175, 0.72) 0%, rgba(11, 24, 54, 0.95) 100%);
+      border: 2px solid #facc15;
+      border-radius: 14px;
+      padding: 13px 12px;
+      animation: neonPulseBorder 2.4s infinite ease-in-out;
+      overflow: hidden;
+    }
+
+    .isc-congrats-heading {
+      font-size: 14px;
+      font-weight: 800;
+      color: #ffffff;
+      margin-bottom: 5px;
+      letter-spacing: 0.2px;
+    }
+
+    .isc-free-highlight {
+      display: inline-block;
+      font-size: 15.5px;
+      font-weight: 900;
+      line-height: 1.3;
+      background: linear-gradient(90deg, #fef08a, #facc15, #38bdf8, #4ade80, #fef08a);
+      background-size: 250% 250%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: textShimmer 3.5s ease infinite;
+      filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.55));
+      margin: 3px 0 9px 0;
+    }
+
+    .isc-glow-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      background: linear-gradient(90deg, #fde047 0%, #facc15 50%, #f59e0b 100%);
+      color: #091326;
+      font-size: 14.5px;
+      font-weight: 900;
+      text-decoration: none;
+      letter-spacing: 0.3px;
+      border: 1.5px solid #fef9c3;
+      animation: btnGlow 2s infinite ease-in-out;
+      word-break: break-all;
+    }
+
+    .isc-glow-btn:active {
+      transform: scale(0.97);
+    }
+
+    .isc-tap-hint {
+      display: block;
+      margin-top: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #bae6fd;
+      letter-spacing: 0.3px;
+    }
+
+    @media (max-width: 400px) {
+      .champ-pill {
+        max-width: 82px;
+      }
+      .stat-pill {
+        padding: 2px 5px;
+        font-size: 10.5px;
+      }
+      .isc-free-highlight {
+        font-size: 14.5px;
+      }
+      .isc-glow-btn {
+        font-size: 13.5px;
+      }
+    }
+  </style>
+</head>
+<body>
+<div id="game-wrapper">
+  <!-- Ultra-Compact Top HUD -->
+  <div id="top-hud">
+    <div class="hud-group">
+      <div class="brand-chip" title="Innovation for Society 2027 - Dept. of EEE, Uttara University">
+        <img id="hud-logo" alt="ISc Logo" />
+        <span>ISc 2027</span>
+      </div>
+      <div class="stat-pill">Pts <span class="val" id="hud-score">0</span></div>
+      <div class="stat-pill">⏱ <span class="val" id="hud-time">60</span>s</div>
+      <div class="stat-pill" id="hud-lives">❤️❤️❤️</div>
+    </div>
+
+    <div class="hud-group">
+      <div class="champ-pill" id="hud-champ" title="Tap to view Top Scores">👑 Top: —</div>
+      <div class="mini-batt" title="Electric Bat Charge">
+        <span style="font-size:10px;">⚡</span>
+        <div class="batt-track"><div class="batt-fill" id="batt-fill"></div></div>
+      </div>
+      <button class="hud-btn active" id="auto-zap-btn" title="Toggle Auto-Zap on Touch/Drag">⚡Auto</button>
+      <button class="hud-btn" id="lb-open-btn" title="Top Scores">🏆</button>
+      <button class="hud-btn" id="sound-btn" title="Toggle Sound">🔊</button>
+    </div>
+  </div>
+
+  <!-- Full-Screen Play Canvas -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Auto-Fading Dengue Science Toast -->
+  <div id="science-toast"></div>
+
+  <!-- Floating Mobile ZAP Button -->
+  <button id="zap-btn" aria-label="Zap Electric Bat">⚡<br/>ZAP</button>
+
+  <!-- START SCREEN MODAL -->
+  <div class="overlay-modal" id="start-modal">
+    <div class="modal-card">
+      <div class="event-banner">
+        <img id="start-logo" alt="ISc 2027 Logo" />
+        <div class="event-banner-text">
+          Innovation for Society 2027
+          <span>Organized by Department of EEE, Uttara University</span>
+        </div>
+      </div>
+
+      <div class="game-title">Dengue Zap! — Aedes Defense</div>
+      <div class="game-subtitle">Protect the community from dengue-carrying Aedes mosquitoes with your electric bat!</div>
+
+      <div class="champion-box">
+        <span>👑 <strong>Highest Score:</strong> <span id="start-champ-name">None yet</span></span>
+        <span style="font-weight:900; color:#facc15;" id="start-champ-score">0 pts</span>
+      </div>
+
+      <div class="legend-grid">
+        <div class="legend-item">
+          <strong style="color:#38bdf8;">🦟 Culex Mosquito (+10)</strong>
+          Common night-biting mosquito.
+        </div>
+        <div class="legend-item">
+          <strong style="color:#facc15;">🦓 Aedes aegypti (+25)</strong>
+          Striped dengue vector! Zap fast.
+        </div>
+        <div class="legend-item">
+          <strong style="color:#f87171;">👑 Dengue Queen (+50)</strong>
+          2-hit armored swarm leader!
+        </div>
+        <div class="legend-item">
+          <strong style="color:#4ade80;">🐝 Honeybee (-15 & -1❤️)</strong>
+          Helpful pollinator — do NOT zap!
+        </div>
+      </div>
+
+      <p style="font-size:11.5px; color:#94a3b8; margin-bottom:10px;">
+        <strong>Mobile:</strong> Drag anywhere to move & auto-zap (or hold <strong>ZAP</strong>).<br/>
+        <strong>PC:</strong> Move mouse & hold <strong>Left Click</strong> or <strong>Space</strong>.
+      </p>
+
+      <button class="primary-btn" id="start-btn">⚡ Start Dengue Defense</button>
+      <button class="secondary-btn" id="start-lb-btn">🏆 View Top Scores Leaderboard</button>
+    </div>
+  </div>
+
+  <!-- LEADERBOARD MODAL (Accessible anytime) -->
+  <div class="overlay-modal hidden" id="lb-modal">
+    <div class="modal-card">
+      <div class="event-banner">
+        <img id="lb-logo" alt="ISc 2027 Logo" />
+        <div class="event-banner-text">
+          Innovation for Society 2027
+          <span>Department of EEE, Uttara University</span>
+        </div>
+      </div>
+
+      <div class="game-title" style="font-size:20px;">🏆 Top Scores Leaderboard</div>
+      <div class="game-subtitle">Beat the champion and claim the #1 Dengue Defender spot!</div>
+
+      <div class="lb-wrap" id="modal-lb-list"></div>
+
+      <button class="primary-btn" id="lb-close-btn">Back to Game</button>
+    </div>
+  </div>
+
+  <!-- GAME OVER / SUMMARY MODAL -->
+  <div class="overlay-modal hidden" id="gameover-modal">
+    <div class="modal-card">
+      <div class="event-banner">
+        <img id="end-logo" alt="ISc 2027 Logo" />
+        <div class="event-banner-text">
+          Innovation for Society 2027
+          <span>Organized by Department of EEE, Uttara University</span>
+        </div>
+      </div>
+
+      <div id="new-record-banner" class="record-badge" style="display:none;">🎉 NEW HIGHEST SCORE CHAMPION!</div>
+      <div class="game-title" style="font-size:20px;" id="end-title">Mission Complete!</div>
+
+      <div class="summary-stats">
+        <div class="s-box">
+          <div class="s-lbl">Your Score</div>
+          <div class="s-val" id="end-score">0</div>
+        </div>
+        <div class="s-box">
+          <div class="s-lbl">Zapped</div>
+          <div class="s-val" id="end-zapped">0</div>
+        </div>
+        <div class="s-box">
+          <div class="s-lbl">Best Combo</div>
+          <div class="s-val" id="end-combo">0x</div>
+        </div>
+      </div>
+
+      <!-- Player Name Entry to Save to Leaderboard -->
+      <div class="name-form" id="save-score-form">
+        <input type="text" id="player-name-input" maxlength="20" placeholder="Enter your name to save score..." />
+        <button class="save-btn" id="save-score-btn">Save Score</button>
+      </div>
+      <label class="prize-toggle" for="prize-claim-checkbox">
+        <input type="checkbox" id="prize-claim-checkbox" />
+        <span>🎁 Want a prize? Add Phone, Email &amp; University</span>
+      </label>
+      <div class="prize-fields" id="prize-fields">
+        <input type="tel" id="player-phone-input" maxlength="21" placeholder="Phone number (e.g. 017XXXXXXXX)" autocomplete="tel" />
+        <input type="email" id="player-email-input" maxlength="120" placeholder="Email address (e.g. name@example.com)" autocomplete="email" />
+        <input type="text" id="player-university-input" maxlength="100" placeholder="University name (e.g. Uttara University)" autocomplete="organization" />
+        <div class="prize-privacy-note">🔒 Private: Used only to contact prize winners (never shown publicly).</div>
+      </div>
+      <div id="save-status-msg" style="font-size:11.5px; color:#4ade80; font-weight:700; margin-bottom:4px;"></div>
+
+      <!-- Share on Facebook & Download Score Card -->
+      <div class="share-action-row">
+        <button type="button" class="fb-share-btn" id="fb-share-btn">f Share on Facebook</button>
+        <button type="button" class="dl-score-btn" id="dl-score-btn">⬇ Download Score</button>
+      </div>
+
+      <!-- Compact ISc 2027 Pre-Registration Callout -->
+      <div class="isc-invite-glow">
+        <div class="isc-congrats-heading">🎉 ISc 2027 Pre-Registration is Open</div>
+        <div class="isc-free-highlight">✨ Completely Free — Join Now ✨</div>
+        <a class="isc-glow-btn" href="https://isceee.uttara.ac.bd/" target="_blank" rel="noopener noreferrer">
+          🌐 https://isceee.uttara.ac.bd/
+        </a>
+        <span class="isc-tap-hint">👆 Tap above to register for free!</span>
+      </div>
+
+      <button class="primary-btn" id="restart-btn" style="margin-top:9px;">🔄 Play Again &amp; Beat High Score</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Embedded ISc — Innovation for Society Logo (PNG Base64)
+  const ISC_LOGO_SRC = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPAAAADwCAMAAAAJixmgAAAAY1BMVEVMaXEjOHEjOHEjOHEjOHEjOHEjOHEjOHEjOHEjOHEjOHEjOHEjOHEjOHEjOHEjOHEfVqYfVqYfVqYfVqYfVqYfVqYfVqYfVqYfVqYfVqYfVqYfVqYfVqYfVqYfVqYjOHEfVqa0AwgBAAAAH3RSTlMAoOAg8BBgQMCAMNBQsJBw8GAQoMBAgDDQIOBQkHCwR0N1aQAAB0BJREFUeNrtnWtXIzcMhrWQXSbhEraF0/acdu3//ysLm5svsi3Lsscher8QYKLRE99kWQMAKpVKpVKpVCqVSqVSqVQqlUqlUqlUKpVKpVKpVCqVSqVSqVT9ZW8M19obw70lYGtvCtjamwK29qaArb0pYMvh3ZiUtleFSwE2NF0HbgnY1GmZHjcLbHiaGjcN/N00aF7cFLBp1qS4OLCR0Yy4KLCR03S4tivuKsjW1gEbcc2EGwGbLpqI147gHYhcCWw6akZgY66euArYXD/wPzfGW9XA5iaAvxgvTNOfzQyrEnw9Xlg/4Bgcaa0bUI7n/bXehsHV43Q5na/SwMWc3f3hy5bj9ZS7w+JWgep7S15zmpz7xZlGl6fd/SNeSvDmbayX3XnH/KMAU282GS/umiAvbmot4IRXIAwcGVspX5n0SB74Y6lbMUMb425Md+BwhhgOnBtjnz/b91hGVzp0KG4BpRYlFHmNI5bSqtERGPbrHh7+MFzg0SvLm4iZDMtsp2ESpUVZkulOw/48A3PBTTNwV+SH0L7Ly0AuUay6rd2j1j3eSuYywnqpi13WNq9Y0MgCS0IXDTN4ab6vkqTKW331iaV4+cAfeuq0Sh5IX1krVFfghoZeCgY/If/CNwMSPbotRyu5Sh7NHZr1FdsNyAC3ZqXvqnC/lXw6DdzXeDuwLnCcOhEaZj5xD+CGebqWmWQ5aGNyrzYdgdG3ivA6xNG8VUCvmHAapiq5jH1IHK1MpSmb7TYNGN9dCvCeiMO8a3s5exOw91XqGMolxnlzxFVLaBXvNgecesiFM2YQ3gxxXczAaeFyUNw0aHBeKeD6baKpOV3hrQMYrxgwtE/Sn3pAfXkxDcQg08CmYdnIp/YlGtghpm4VOXE/fU0q4tpaux9d4xkj9uavnyALTHhWaUfYz4YxwsJcLwBL7bGBeasHCTeMEdhDC+LUHojNWeT9KhH3QsxwI1qPJfdKIon7XNkBx4toru4KnKvXKNj618uu/kdJjOddAEIQTVv5eGlUam92mpjrwukiYu5SIhtFSvhlcA9etn7kRGKh9FuJN4+bb2JitcjR8h8wBPiy8cXybyXcbBPTPm1ymkc+v8rB/e3otqG+D4vbBgGzcDNNLH0QKQ3MxE0Cw9zAQX6Djmvt33gsLc27ZQIjO9toZarBTTXx8AY21e/4Btkj6ysDZpyaWXtVwEv1AYgoMKw5Z7EPRenEy0TALWfA/CZeDXjTGIFeG3D7Yj0L8J6WSm8PTWYBpp7/tUdi1wN8LxN3XgkwwKNUmH0VwPxE01UCg+iTc3OEWkxezq0owKtu/1uSTCzgEZuHXXLUks5Krg8YN7/L8LJv9YsHbLoCF3t7w61sR2Duo7wl3GeEgXqnV96cRa/b4wLTa27qytC5DUxB4dZwujn80m09V98kePnAdZ2fCFxyv3XCajhr4VetpoFprSW++68vzGSM4ed4B/xQ4f1bQ0KLFbfXdX9KmbCH+257iRDn0iJF1rlXpiCoI3B9XqWt/yMZrGG4v/94iFQJ5J67Gx6HS2jgzKATrLQahWsBZP90VTXwMhRXHrhUx2Y4y64w75Amplw6gPd9FDDlbHdUh5YlpjVw+Cf4DhXA8HMUrxwxZc5KV131bmMQBy6tSuUd5iBeIWJ+4mfEOK49+pHnZdVYSfEKELdk9SpzUhK8zcQCSduOjYw5sRnFS8/adeVt++c+bScunWOQhkNrmdJu0ttH8Pb8f1Udi674uNDwRJ5UTZowskQthnTzZk10x4Xi3/HgjN4mI51x6xqZZm9pNdOVtoJZtERLkrlnaeRQU91gWQvnOPVAvejHVKwqlUqlUqlU5YjtcsBwqp69fHOM6TbeMQRevRb8+xr/6CKsK0Cui4663dd7P8R0nT38wLivwlMTDNgkgP06YvBJUeANUtOHAqdeA/q/YaL3p4A/Xr6keXHg8JtH5xYnU1E59fH3j8a14hmLPr9757q77dbvF64Bv4JsVwJ2nE0Dezbujt9gLpybHpwGiUcEBB9LeDoXml6Q/pBwwLMPwU+O15oysDnbeDnbutQ9eJ95BjggOl2FAUMGOLoKKoChcDx8+kguNs70wUd9/P1z+CmiwHAGNghwdJ0LvDNYWz8hePjj6J8/2paBncZIAhunR7sYLmEADNEEHnQ590GhcC72HaACQ/48HOl9XpNfrvtx8RRbwfAW9lwtAEO4MLlXLTXACwXYm7mewvt5Azd8DjMzhtF12TF9f+rS8eMH8RgG0himAYML/GJMPEt7q34CGI5RiucQDhzN0tHNkrO0EQF+MLGPQfwAqRgEwmXcmALw0+HlcrpuwemiKOd70HkagAEJL85NuQMkyjp0Rx8YglrzzOTsXRcsS4kYzCmt8gMPFjAgwBDNnsECcB8CB2M2CXy8but66C0sgIXZm0QsTQZWqVQqlUqlUqlUKpVKpVKpVCqVSqVSqVQqlUqlUqlUKpVKpSrrfxP/zThE8X3VAAAAAElFTkSuQmCC";
+
+  ["hud-logo", "start-logo", "lb-logo", "end-logo"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.src = ISC_LOGO_SRC;
+  });
+
+  // Backend API Configuration (NestJS + Fastify + PostgreSQL + Redis)
+  // Override in production by defining window.DENGUE_ZAP_API_URL before this script.
+  const API_BASE_URL = (typeof window.DENGUE_ZAP_API_URL === "string"
+    ? window.DENGUE_ZAP_API_URL
+    : (location.protocol === "file:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")
+      ? "http://localhost:3000"
+      : ""
+  ).replace(/\/+$/, "");
+
+  const apiUrl = path => `${API_BASE_URL}${path}`;
+  let currentSessionToken = null;
+  let cachedRemoteLeaderboard = null;
+  let remoteLbFetchedAt = 0;
+
+  async function fetchWithTimeout(url, options = {}, timeoutMs = 4500) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      return await fetch(url, { ...options, signal: controller.signal });
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function requestGameSession() {
+    currentSessionToken = null;
+    try {
+      const res = await fetchWithTimeout(apiUrl("/api/game/start"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}"
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.sessionToken) {
+          currentSessionToken = data.sessionToken;
+        }
+      }
+    } catch (e) {
+      // Offline / backend not running — localStorage fallback stays active
+    }
+  }
+
+  // Leaderboard Storage (LocalStorage fallback + NestJS Live API)
+  const LB_KEY = "dengue_zap_isc2027_leaderboard_v1";
+
+  function getLocalLeaderboard() {
+    try {
+      const raw = localStorage.getItem(LB_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          return parsed.sort((a, b) => b.score - a.score);
+        }
+      }
+    } catch (e) {}
+    return [];
+  }
+
+  function getLeaderboard() {
+    if (Array.isArray(cachedRemoteLeaderboard) && cachedRemoteLeaderboard.length > 0) {
+      return cachedRemoteLeaderboard;
+    }
+    return getLocalLeaderboard();
+  }
+
+  async function fetchLeaderboard(limit = 10, force = false) {
+    const now = Date.now();
+    if (!force && cachedRemoteLeaderboard && now - remoteLbFetchedAt < 5000) {
+      return cachedRemoteLeaderboard.slice(0, limit);
+    }
+    try {
+      const res = await fetchWithTimeout(apiUrl(`/api/leaderboard?limit=${encodeURIComponent(limit)}`));
+      if (res.ok) {
+        const data = await res.json();
+        if (data && Array.isArray(data.list)) {
+          cachedRemoteLeaderboard = data.list;
+          remoteLbFetchedAt = now;
+          return data.list.slice(0, limit);
+        }
+      }
+    } catch (e) {
+      // Graceful fallback to local leaderboard
+    }
+    return getLocalLeaderboard().slice(0, limit);
+  }
+
+  function saveToLocalLeaderboard(name, scoreVal, zappedVal, wantsPrize = false, phone = "", email = "", university = "") {
+    const cleanName = (name || "Student Defender").trim().slice(0, 20) || "Student Defender";
+    const list = getLocalLeaderboard();
+    const entry = {
+      id: Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+      name: cleanName,
+      score: scoreVal,
+      zapped: zappedVal,
+      date: new Date().toLocaleDateString()
+    };
+    list.push(entry);
+    list.sort((a, b) => b.score - a.score);
+    const trimmed = list.slice(0, 20);
+    try {
+      localStorage.setItem(LB_KEY, JSON.stringify(trimmed));
+      if (wantsPrize && phone && email && university) {
+        // Offline backup only on current device — never shown publicly
+        const prizeKey = "dengue_zap_isc2027_prize_backup_v1";
+        const prizeList = JSON.parse(localStorage.getItem(prizeKey) || "[]");
+        prizeList.push({ id: entry.id, name: cleanName, phone, email, university, score: scoreVal, date: entry.date });
+        localStorage.setItem(prizeKey, JSON.stringify(prizeList.slice(-20)));
+      }
+    } catch (e) {}
+    const rank = trimmed.findIndex(item => item.id === entry.id) + 1;
+    return { list: trimmed, entryId: entry.id, rank, offline: true, prizeRegistered: Boolean(wantsPrize) };
+  }
+
+  async function saveScoreHybrid({ name, scoreVal, zappedVal, maxComboVal, wantsPrize, phone, email, university }) {
+    const cleanName = (name || "Student Defender").trim().slice(0, 20) || "Student Defender";
+    if (currentSessionToken) {
+      try {
+        const payload = {
+          name: cleanName,
+          score: scoreVal,
+          zapped: zappedVal,
+          maxCombo: maxComboVal,
+          sessionToken: currentSessionToken,
+          wantsPrize: Boolean(wantsPrize)
+        };
+        if (wantsPrize) {
+          payload.phone = phone;
+          payload.email = email;
+          payload.university = university;
+        }
+        const res = await fetchWithTimeout(apiUrl("/api/leaderboard"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        }, 6000);
+        if (res.ok) {
+          const data = await res.json();
+          currentSessionToken = null;
+          if (Array.isArray(data.list)) {
+            cachedRemoteLeaderboard = data.list;
+            remoteLbFetchedAt = Date.now();
+          }
+          return {
+            list: data.list || getLeaderboard(),
+            entryId: data.entryId,
+            rank: data.rank,
+            offline: false,
+            prizeRegistered: Boolean(data.prizeRegistered)
+          };
+        }
+        const errData = await res.json().catch(() => null);
+        if (res.status === 400 && errData && errData.message) {
+          const msg = Array.isArray(errData.message) ? errData.message[0] : errData.message;
+          return { error: msg };
+        }
+      } catch (e) {
+        // Network error — fall back to localStorage
+      }
+    }
+    return saveToLocalLeaderboard(cleanName, scoreVal, zappedVal, wantsPrize, phone, email, university);
+  }
+
+  function refreshChampionDisplays(listOverride = null) {
+    const list = listOverride || getLeaderboard();
+    const top = list[0];
+    const hudChamp = document.getElementById("hud-champ");
+    const startName = document.getElementById("start-champ-name");
+    const startScore = document.getElementById("start-champ-score");
+
+    if (top) {
+      hudChamp.textContent = `👑 ${top.name}: ${top.score}`;
+      startName.textContent = top.name;
+      startScore.textContent = `${top.score} pts`;
+    } else {
+      hudChamp.textContent = `👑 Top: Be First!`;
+      startName.textContent = "No record yet";
+      startScore.textContent = "0 pts";
+    }
+  }
+
+  function renderLeaderboardHTML(containerEl, limit = 10, highlightId = null, listOverride = null) {
+    const list = (listOverride || getLeaderboard()).slice(0, limit);
+    if (list.length === 0) {
+      containerEl.innerHTML = `
+        <div class="lb-title"><span>TOP SCORES</span><span>ISc 2027</span></div>
+        <div style="font-size:11.5px; color:#94a3b8; text-align:center; padding:8px 0;">
+          No scores saved yet. Play a round and enter your name to claim #1!
+        </div>`;
+      return;
+    }
+
+    const medals = ["🥇", "🥈", "🥉"];
+    let rows = list.map((item, idx) => {
+      const rankLabel = medals[idx] || `#${idx + 1}`;
+      const isMe = highlightId && item.id === highlightId;
+      return `
+        <div class="lb-row ${isMe ? "highlight" : ""}">
+          <span class="lb-rank">${rankLabel}</span>
+          <span class="lb-name">${escapeHTML(item.name)}</span>
+          <span class="lb-score">${item.score} pts</span>
+        </div>`;
+    }).join("");
+
+    containerEl.innerHTML = `
+      <div class="lb-title"><span>🏆 TOP ${limit} DEFENDERS</span><span>SCORE</span></div>
+      ${rows}`;
+  }
+
+  function escapeHTML(str) {
+    return str.replace(/[&<>"']/g, m => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[m]));
+  }
+
+  // Synthesized Web Audio API Sound Effects
+  let audioCtx = null;
+  let soundEnabled = true;
+
+  function initAudio() {
+    if (!audioCtx) {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (AudioContext) audioCtx = new AudioContext();
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+  }
+
+  function playZapSound(isBoss = false) {
+    if (!soundEnabled || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(isBoss ? 190 : 340, now);
+    osc.frequency.exponentialRampToValueAtTime(55, now + 0.16);
+
+    gain.gain.setValueAtTime(0.22, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.18);
+  }
+
+  function playPenaltySound() {
+    if (!soundEnabled || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(220, now);
+    osc.frequency.linearRampToValueAtTime(110, now + 0.25);
+
+    gain.gain.setValueAtTime(0.25, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.27);
+  }
+
+  // Dengue Educational Science Facts
+  const DENGUE_FACTS = [
+    "<strong>Aedes Fact:</strong> Aedes aegypti mosquitoes have white stripes on their legs and bite mostly during daytime!",
+    "<strong>Prevention Tip:</strong> Empty stagnant water from flower pots, tires, and buckets every week to stop dengue larvae.",
+    "<strong>EEE Tech Fact:</strong> Electric mosquito bats use a step-up DC-to-AC voltage multiplier circuit to charge the mesh!",
+    "<strong>Health Alert:</strong> Only female mosquitoes bite humans because they need protein from blood to lay eggs.",
+    "<strong>Community Action:</strong> Clean surroundings + protective screens keep schools and homes dengue-free!"
+  ];
+  let factIdx = 0;
+  let toastTimeout = null;
+
+  function showScienceToast(customHtml = null) {
+    const toast = scienceToastEl;
+    toast.innerHTML = customHtml || DENGUE_FACTS[factIdx % DENGUE_FACTS.length];
+    if (!customHtml) factIdx++;
+    toast.classList.add("show");
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => {
+      toast.classList.remove("show");
+    }, 2400);
+  }
+
+  // Canvas & Game State (with Offscreen Caching + Object Pooling)
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d", { alpha: false });
+
+  // Cached DOM element refs (avoid repeated lookups during gameplay)
+  const hudScoreEl = document.getElementById("hud-score");
+  const hudTimeEl = document.getElementById("hud-time");
+  const hudLivesEl = document.getElementById("hud-lives");
+  const battFillEl = document.getElementById("batt-fill");
+  const scienceToastEl = document.getElementById("science-toast");
+  const prizeCheckboxEl = document.getElementById("prize-claim-checkbox");
+  const prizeFieldsEl = document.getElementById("prize-fields");
+  const phoneInputEl = document.getElementById("player-phone-input");
+  const emailInputEl = document.getElementById("player-email-input");
+  const universityInputEl = document.getElementById("player-university-input");
+
+  let W = window.innerWidth;
+  let H = window.innerHeight;
+  let DPR = 1;
+  let needsStaticRender = true;
+
+  // Offscreen background canvas (drawn once per resize instead of every frame)
+  const bgCanvas = document.createElement("canvas");
+  const bgCtx = bgCanvas.getContext("2d", { alpha: false });
+
+  function drawRoundedRectPath(targetCtx, x, y, w, h, r) {
+    if (typeof targetCtx.roundRect === "function") {
+      targetCtx.beginPath();
+      targetCtx.roundRect(x, y, w, h, r);
+      return;
+    }
+    const radius = Math.min(r, w / 2, h / 2);
+    targetCtx.beginPath();
+    targetCtx.moveTo(x + radius, y);
+    targetCtx.arcTo(x + w, y, x + w, y + h, radius);
+    targetCtx.arcTo(x + w, y + h, x, y + h, radius);
+    targetCtx.arcTo(x, y + h, x, y, radius);
+    targetCtx.arcTo(x, y, x + w, y, radius);
+    targetCtx.closePath();
+  }
+
+  function rebuildBackgroundCache() {
+    bgCanvas.width = Math.max(1, Math.floor(W * DPR));
+    bgCanvas.height = Math.max(1, Math.floor(H * DPR));
+    bgCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+    const grad = bgCtx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, "#081226");
+    grad.addColorStop(1, "#132a4f");
+    bgCtx.fillStyle = grad;
+    bgCtx.fillRect(0, 0, W, H);
+
+    bgCtx.strokeStyle = "rgba(56, 189, 248, 0.06)";
+    bgCtx.lineWidth = 1;
+    const step = 44;
+    bgCtx.beginPath();
+    for (let x = 0; x < W; x += step) {
+      bgCtx.moveTo(x, 0);
+      bgCtx.lineTo(x, H);
+    }
+    for (let y = 0; y < H; y += step) {
+      bgCtx.moveTo(0, y);
+      bgCtx.lineTo(W, y);
+    }
+    bgCtx.stroke();
+  }
+
+  // Offscreen electric bat sprite caches (eliminates per-frame clip() and shadowBlur)
+  const BAT_RX = 38;
+  const BAT_RY = 48;
+  const BAT_SPRITE_W = 140;
+  const BAT_SPRITE_H = 190;
+  const BAT_ORIGIN_X = BAT_SPRITE_W / 2;
+  const BAT_ORIGIN_Y = 76;
+  const batIdleCanvas = document.createElement("canvas");
+  const batActiveCanvas = document.createElement("canvas");
+
+  function renderBatSprite(targetCanvas, isActive) {
+    targetCanvas.width = Math.ceil(BAT_SPRITE_W * DPR);
+    targetCanvas.height = Math.ceil(BAT_SPRITE_H * DPR);
+    const bCtx = targetCanvas.getContext("2d");
+    bCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    bCtx.clearRect(0, 0, BAT_SPRITE_W, BAT_SPRITE_H);
+    bCtx.translate(BAT_ORIGIN_X, BAT_ORIGIN_Y);
+
+    bCtx.fillStyle = "#1e3a8a";
+    bCtx.strokeStyle = "#38bdf8";
+    bCtx.lineWidth = 2;
+    drawRoundedRectPath(bCtx, -7, BAT_RY - 2, 14, 46, 6);
+    bCtx.fill();
+    bCtx.stroke();
+
+    bCtx.fillStyle = "#facc15";
+    bCtx.fillRect(-5, BAT_RY + 12, 10, 4);
+    bCtx.fillRect(-5, BAT_RY + 22, 10, 4);
+
+    bCtx.fillStyle = isActive ? "rgba(250, 204, 21, 0.22)" : "rgba(15, 23, 42, 0.45)";
+    bCtx.beginPath();
+    bCtx.ellipse(0, 0, BAT_RX, BAT_RY, 0, 0, Math.PI * 2);
+    bCtx.fill();
+
+    bCtx.save();
+    bCtx.clip();
+    bCtx.strokeStyle = isActive ? "rgba(254, 240, 138, 0.85)" : "rgba(148, 163, 184, 0.45)";
+    bCtx.lineWidth = 1.2;
+    bCtx.beginPath();
+    for (let gx = -BAT_RX; gx <= BAT_RX; gx += 10) {
+      bCtx.moveTo(gx, -BAT_RY);
+      bCtx.lineTo(gx, BAT_RY);
+    }
+    for (let gy = -BAT_RY; gy <= BAT_RY; gy += 10) {
+      bCtx.moveTo(-BAT_RX, gy);
+      bCtx.lineTo(BAT_RX, gy);
+    }
+    bCtx.stroke();
+    bCtx.restore();
+
+    bCtx.strokeStyle = isActive ? "#facc15" : "#38bdf8";
+    bCtx.lineWidth = isActive ? 4.5 : 3;
+    if (isActive) {
+      bCtx.shadowColor = "#facc15";
+      bCtx.shadowBlur = 18;
+    }
+    bCtx.beginPath();
+    bCtx.ellipse(0, 0, BAT_RX, BAT_RY, 0, 0, Math.PI * 2);
+    bCtx.stroke();
+  }
+
+  function rebuildBatSprites() {
+    renderBatSprite(batIdleCanvas, false);
+    renderBatSprite(batActiveCanvas, true);
+  }
+
+  function resizeCanvas() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = Math.max(1, Math.floor(W * DPR));
+    canvas.height = Math.max(1, Math.floor(H * DPR));
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    rebuildBackgroundCache();
+    rebuildBatSprites();
+    needsStaticRender = true;
+  }
+  window.addEventListener("resize", resizeCanvas);
+  resizeCanvas();
+
+  let gameState = "start";
+  let score = 0;
+  let timeLeft = 60;
+  let lives = 3;
+  let zappedCount = 0;
+  let combo = 0;
+  let maxCombo = 0;
+  let comboTimer = 0;
+  let battery = 100;
+  let autoZap = true;
+  let manualZapHeld = false;
+  let pointerDown = false;
+  let lastSavedEntryId = null;
+
+  const bat = {
+    x: W / 2,
+    y: H * 0.65,
+    prevX: W / 2,
+    prevY: H * 0.65,
+    rx: BAT_RX,
+    ry: BAT_RY,
+    angle: -0.25,
+    active: false
+  };
+
+  let insects = [];
+  // Pre-allocated object pools to avoid GC stutter during big combos
+  const MAX_PARTICLES = 180;
+  const particles = Array.from({ length: MAX_PARTICLES }, () => ({
+    active: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, maxLife: 0.6, color: "#fff", size: 2
+  }));
+  let particleCursor = 0;
+
+  const MAX_FLOATING_TEXTS = 32;
+  const floatingTexts = Array.from({ length: MAX_FLOATING_TEXTS }, () => ({
+    active: false, x: 0, y: 0, text: "", color: "#fff", life: 0
+  }));
+  let floatingTextCursor = 0;
+
+  let spawnTimer = 0;
+  let secondTimer = 0;
+
+  // Gradual smooth difficulty progression over the 60s round
+  function getDifficultyProgress() {
+    return Math.max(0, Math.min(1, (60 - timeLeft) / 60));
+  }
+
+  function getSpeedMultiplier(progress) {
+    // Smooth curve: 1.00x at 60s -> ~1.22x at 45s -> ~1.54x at 30s -> ~1.97x at 15s -> 2.50x at 0s
+    return 1 + progress * 0.65 + progress * progress * 0.85;
+  }
+
+  function getWobbleMultiplier(progress) {
+    return 1 + progress * 0.45;
+  }
+
+  function getSpawnInterval(progress) {
+    // Smoothly tightens from 1.18s -> 0.36s
+    return Math.max(0.36, 1.18 - progress * 0.62 - progress * progress * 0.22);
+  }
+
+  function spawnInsect() {
+    const side = Math.floor(Math.random() * 4);
+    let x, y;
+    const pad = 35;
+    if (side === 0) { x = Math.random() * W; y = -pad; }
+    else if (side === 1) { x = W + pad; y = Math.random() * H; }
+    else if (side === 2) { x = Math.random() * W; y = H + pad; }
+    else { x = -pad; y = Math.random() * H; }
+
+    const roll = Math.random();
+    let type = "culex";
+    if (roll < 0.16) type = "bee";
+    else if (roll < 0.28 && timeLeft < 52) type = "boss";
+    else if (roll < 0.64) type = "aedes";
+
+    const targetX = W * (0.2 + Math.random() * 0.6);
+    const targetY = H * (0.22 + Math.random() * 0.56);
+    const ang = Math.atan2(targetY - y, targetX - x);
+
+    const speedBase = type === "aedes" ? 135 : type === "boss" ? 85 : type === "bee" ? 95 : 105;
+    const progress = getDifficultyProgress();
+    const speedBoost = getSpeedMultiplier(progress);
+    const baseVx = Math.cos(ang) * speedBase;
+    const baseVy = Math.sin(ang) * speedBase;
+
+    const baseWobbleFreq = 2.5 + Math.random() * 2.5;
+    insects.push({
+      type,
+      x,
+      y,
+      baseVx,
+      baseVy,
+      vx: baseVx * speedBoost,
+      vy: baseVy * speedBoost,
+      radius: type === "boss" ? 24 : type === "bee" ? 18 : 16,
+      hp: type === "boss" ? 2 : 1,
+      wingPhase: Math.random() * Math.PI * 2,
+      baseWobbleFreq,
+      wobbleFreq: baseWobbleFreq * getWobbleMultiplier(progress),
+      wobbleAmp: type === "aedes" ? 75 : 40,
+      age: 0,
+      hitCooldown: 0
+    });
+  }
+
+  function addParticles(x, y, color, count = 14) {
+    for (let i = 0; i < count; i++) {
+      const p = particles[particleCursor];
+      particleCursor = (particleCursor + 1) % MAX_PARTICLES;
+      const a = Math.random() * Math.PI * 2;
+      const spd = 60 + Math.random() * 190;
+      p.active = true;
+      p.x = x;
+      p.y = y;
+      p.vx = Math.cos(a) * spd;
+      p.vy = Math.sin(a) * spd;
+      p.life = 0.35 + Math.random() * 0.25;
+      p.maxLife = 0.6;
+      p.color = color;
+      p.size = 2 + Math.random() * 3;
+    }
+  }
+
+  function addFloatingText(x, y, text, color) {
+    const ft = floatingTexts[floatingTextCursor];
+    floatingTextCursor = (floatingTextCursor + 1) % MAX_FLOATING_TEXTS;
+    ft.active = true;
+    ft.x = x;
+    ft.y = y;
+    ft.text = text;
+    ft.color = color;
+    ft.life = 0.9;
+  }
+
+  function updateBatTarget(clientX, clientY, isTouch = false) {
+    bat.prevX = bat.x;
+    bat.prevY = bat.y;
+    bat.x = Math.max(25, Math.min(W - 25, clientX));
+    const offsetY = isTouch ? -44 : 0;
+    bat.y = Math.max(55, Math.min(H - 35, clientY + offsetY));
+  }
+
+  canvas.addEventListener("pointerdown", e => {
+    initAudio();
+    pointerDown = true;
+    updateBatTarget(e.clientX, e.clientY, e.pointerType === "touch");
+  });
+
+  window.addEventListener("pointermove", e => {
+    if (gameState !== "playing") return;
+    if (e.pointerType === "mouse" || pointerDown) {
+      updateBatTarget(e.clientX, e.clientY, e.pointerType === "touch");
+    }
+  });
+
+  window.addEventListener("pointerup", () => { pointerDown = false; });
+  window.addEventListener("pointercancel", () => { pointerDown = false; });
+
+  const zapBtn = document.getElementById("zap-btn");
+  zapBtn.addEventListener("pointerdown", e => {
+    e.stopPropagation();
+    initAudio();
+    manualZapHeld = true;
+    zapBtn.classList.add("pressed");
+  });
+  window.addEventListener("pointerup", () => {
+    manualZapHeld = false;
+    zapBtn.classList.remove("pressed");
+  });
+
+  window.addEventListener("keydown", e => {
+    if (e.code === "Space") {
+      e.preventDefault();
+      initAudio();
+      manualZapHeld = true;
+    }
+  });
+  window.addEventListener("keyup", e => {
+    if (e.code === "Space") manualZapHeld = false;
+  });
+
+  const autoZapBtn = document.getElementById("auto-zap-btn");
+  autoZapBtn.addEventListener("click", () => {
+    autoZap = !autoZap;
+    autoZapBtn.classList.toggle("active", autoZap);
+    autoZapBtn.textContent = autoZap ? "⚡Auto" : "Manual";
+  });
+
+  const soundBtn = document.getElementById("sound-btn");
+  soundBtn.addEventListener("click", () => {
+    soundEnabled = !soundEnabled;
+    soundBtn.textContent = soundEnabled ? "🔊" : "🔇";
+  });
+
+  const lbModal = document.getElementById("lb-modal");
+  async function openLeaderboardModal() {
+    if (gameState === "playing") gameState = "paused";
+    needsStaticRender = true;
+    const modalLbList = document.getElementById("modal-lb-list");
+    renderLeaderboardHTML(modalLbList, 10, lastSavedEntryId);
+    lbModal.classList.remove("hidden");
+    const liveList = await fetchLeaderboard(10, true);
+    renderLeaderboardHTML(modalLbList, 10, lastSavedEntryId, liveList);
+    refreshChampionDisplays(liveList);
+  }
+
+  document.getElementById("lb-open-btn").addEventListener("click", openLeaderboardModal);
+  document.getElementById("hud-champ").addEventListener("click", openLeaderboardModal);
+  document.getElementById("start-lb-btn").addEventListener("click", openLeaderboardModal);
+
+  document.getElementById("lb-close-btn").addEventListener("click", () => {
+    lbModal.classList.add("hidden");
+    if (gameState === "paused") {
+      gameState = "playing";
+      lastFrameTime = performance.now();
+    }
+    needsStaticRender = true;
+  });
+
+  prizeCheckboxEl.addEventListener("change", () => {
+    prizeFieldsEl.classList.toggle("show", prizeCheckboxEl.checked);
+    if (prizeCheckboxEl.checked) {
+      phoneInputEl.focus();
+    }
+  });
+
+  function clearPools() {
+    for (let i = 0; i < MAX_PARTICLES; i++) particles[i].active = false;
+    for (let i = 0; i < MAX_FLOATING_TEXTS; i++) floatingTexts[i].active = false;
+    particleCursor = 0;
+    floatingTextCursor = 0;
+  }
+
+  function startGame() {
+    initAudio();
+    score = 0;
+    timeLeft = 60;
+    lives = 3;
+    zappedCount = 0;
+    combo = 0;
+    maxCombo = 0;
+    comboTimer = 0;
+    battery = 100;
+    insects = [];
+    clearPools();
+    spawnTimer = 0.2;
+    secondTimer = 0;
+    lastSavedEntryId = null;
+
+    bat.x = W / 2;
+    bat.y = H * 0.6;
+    bat.prevX = bat.x;
+    bat.prevY = bat.y;
+
+    updateHUD();
+    document.getElementById("start-modal").classList.add("hidden");
+    document.getElementById("gameover-modal").classList.add("hidden");
+    lbModal.classList.add("hidden");
+
+    gameState = "playing";
+    lastFrameTime = performance.now();
+    needsStaticRender = true;
+    requestGameSession();
+    showScienceToast("<strong>Mission Start:</strong> Zap striped Aedes mosquitoes before they escape!");
+  }
+
+  document.getElementById("start-btn").addEventListener("click", startGame);
+  document.getElementById("restart-btn").addEventListener("click", startGame);
+
+  function updateHUD() {
+    hudScoreEl.textContent = score;
+    hudTimeEl.textContent = Math.max(0, Math.ceil(timeLeft));
+    hudLivesEl.textContent = "❤️".repeat(Math.max(0, lives)) + "🖤".repeat(Math.max(0, 3 - lives));
+
+    battFillEl.style.width = `${Math.max(0, battery)}%`;
+    battFillEl.style.backgroundColor = battery > 40 ? "#22c55e" : battery > 18 ? "#facc15" : "#ef4444";
+  }
+
+  async function endGame(reason = "Time's Up!") {
+    gameState = "gameover";
+    needsStaticRender = true;
+    const list = getLeaderboard();
+    const prevTop = list[0];
+    const isNewRecord = score > 0 && (!prevTop || score > prevTop.score);
+
+    document.getElementById("end-title").textContent = reason;
+    document.getElementById("end-score").textContent = score;
+    document.getElementById("end-zapped").textContent = zappedCount;
+    document.getElementById("end-combo").textContent = `${maxCombo}x`;
+
+    const recBanner = document.getElementById("new-record-banner");
+    recBanner.style.display = isNewRecord ? "inline-block" : "none";
+
+    const nameInput = document.getElementById("player-name-input");
+    const saveBtn = document.getElementById("save-score-btn");
+    const statusMsg = document.getElementById("save-status-msg");
+    nameInput.disabled = false;
+    prizeCheckboxEl.disabled = false;
+    prizeCheckboxEl.checked = false;
+    prizeFieldsEl.classList.remove("show");
+    phoneInputEl.disabled = false;
+    emailInputEl.disabled = false;
+    universityInputEl.disabled = false;
+    saveBtn.disabled = false;
+    saveBtn.textContent = "Save Score";
+    statusMsg.style.color = "#4ade80";
+    statusMsg.textContent = "";
+
+    document.getElementById("gameover-modal").classList.remove("hidden");
+
+    const liveList = await fetchLeaderboard(10, true);
+    refreshChampionDisplays(liveList);
+    const liveTop = liveList[0];
+    recBanner.style.display = (score > 0 && (!liveTop || score > liveTop.score)) ? "inline-block" : "none";
+  }
+
+  document.getElementById("save-score-btn").addEventListener("click", async () => {
+    const nameInput = document.getElementById("player-name-input");
+    const saveBtn = document.getElementById("save-score-btn");
+    const statusMsg = document.getElementById("save-status-msg");
+    const playerName = nameInput.value.trim() || "Student Defender";
+    const wantsPrize = prizeCheckboxEl.checked;
+    const phone = phoneInputEl.value.trim();
+    const email = emailInputEl.value.trim();
+    const university = universityInputEl.value.trim();
+
+    if (wantsPrize) {
+      const phoneOk = /^[+\d][\d\s\-()]{6,20}$/.test(phone);
+      const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+      const uniOk = university.length >= 2;
+      if (!phoneOk) {
+        statusMsg.style.color = "#f87171";
+        statusMsg.textContent = "Please enter a valid phone number to claim a prize.";
+        phoneInputEl.focus();
+        return;
+      }
+      if (!emailOk) {
+        statusMsg.style.color = "#f87171";
+        statusMsg.textContent = "Please enter a valid email address to claim a prize.";
+        emailInputEl.focus();
+        return;
+      }
+      if (!uniOk) {
+        statusMsg.style.color = "#f87171";
+        statusMsg.textContent = "Please enter your university name to claim a prize.";
+        universityInputEl.focus();
+        return;
+      }
+    }
+
+    saveBtn.disabled = true;
+    saveBtn.textContent = "Saving...";
+    statusMsg.style.color = "#4ade80";
+    statusMsg.textContent = "";
+
+    const res = await saveScoreHybrid({
+      name: playerName,
+      scoreVal: score,
+      zappedVal: zappedCount,
+      maxComboVal: maxCombo,
+      wantsPrize,
+      phone,
+      email,
+      university
+    });
+
+    if (res.error) {
+      saveBtn.disabled = false;
+      saveBtn.textContent = "Save Score";
+      statusMsg.style.color = "#f87171";
+      statusMsg.textContent = res.error;
+      return;
+    }
+
+    lastSavedEntryId = res.entryId;
+    nameInput.disabled = true;
+    prizeCheckboxEl.disabled = true;
+    phoneInputEl.disabled = true;
+    emailInputEl.disabled = true;
+    universityInputEl.disabled = true;
+    saveBtn.disabled = true;
+    saveBtn.textContent = "Saved ✓";
+
+    const prizeNote = res.prizeRegistered ? " Prize info saved privately." : "";
+    const modeNote = res.offline ? " (saved locally — server offline)" : "";
+    statusMsg.textContent = `Saved! Ranked #${res.rank} on the Leaderboard!${prizeNote}${modeNote}`;
+
+    refreshChampionDisplays(res.list);
+  });
+
+  // Share Score on Facebook
+  document.getElementById("fb-share-btn").addEventListener("click", async () => {
+    const playerName = document.getElementById("player-name-input").value.trim() || "I";
+    const shareText = `${playerName} scored ${score} pts (zapped ${zappedCount} mosquitoes, ${maxCombo}x combo) in Dengue Zap! — ISc 2027 (Dept. of EEE, Uttara University)! Can you beat it?`;
+    const shareUrl = location.protocol.startsWith("http") && !["localhost", "127.0.0.1"].includes(location.hostname)
+      ? location.href
+      : "https://isceee.uttara.ac.bd/";
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(`${shareText} ${shareUrl}`);
+      }
+    } catch (e) {}
+    const fbUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}&quote=${encodeURIComponent(shareText)}`;
+    window.open(fbUrl, "_blank", "noopener,noreferrer,width=640,height=520");
+    const statusMsg = document.getElementById("save-status-msg");
+    statusMsg.style.color = "#38bdf8";
+    statusMsg.textContent = "Score text copied! Share window opened for Facebook.";
+  });
+
+  // Download Branded PNG Score Card (pure Canvas, zero external libs)
+  document.getElementById("dl-score-btn").addEventListener("click", () => {
+    const card = document.createElement("canvas");
+    card.width = 1080;
+    card.height = 608;
+    const c = card.getContext("2d");
+
+    const bg = c.createLinearGradient(0, 0, 1080, 608);
+    bg.addColorStop(0, "#071022");
+    bg.addColorStop(0.55, "#0f2448");
+    bg.addColorStop(1, "#091326");
+    c.fillStyle = bg;
+    c.fillRect(0, 0, 1080, 608);
+
+    // Subtle tech grid
+    c.strokeStyle = "rgba(56, 189, 248, 0.08)";
+    c.lineWidth = 1;
+    c.beginPath();
+    for (let x = 0; x < 1080; x += 48) { c.moveTo(x, 0); c.lineTo(x, 608); }
+    for (let y = 0; y < 608; y += 48) { c.moveTo(0, y); c.lineTo(1080, y); }
+    c.stroke();
+
+    // Outer frame
+    c.strokeStyle = "#38bdf8";
+    c.lineWidth = 4;
+    drawRoundedRectPath(c, 26, 26, 1028, 556, 24);
+    c.stroke();
+
+    // Header pill
+    c.fillStyle = "#ffffff";
+    drawRoundedRectPath(c, 60, 56, 510, 66, 14);
+    c.fill();
+
+    const logoEl = document.getElementById("start-logo");
+    if (logoEl && logoEl.complete && logoEl.naturalWidth > 0) {
+      const lh = 46;
+      const lw = (logoEl.naturalWidth / logoEl.naturalHeight) * lh;
+      c.drawImage(logoEl, 78, 66, lw, lh);
+    }
+
+    c.fillStyle = "#1b3668";
+    c.font = "800 22px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+    c.textAlign = "left";
+    c.fillText("Innovation for Society 2027", 142, 86);
+    c.fillStyle = "#1e5aa8";
+    c.font = "600 15px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+    c.fillText("Dept. of EEE, Uttara University", 142, 108);
+
+    // Title
+    c.fillStyle = "#38bdf8";
+    c.font = "900 42px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+    c.fillText("Dengue Zap! — Score Card", 60, 190);
+
+    const playerName = (document.getElementById("player-name-input").value.trim() || "Dengue Defender").slice(0, 22);
+    const uni = universityInputEl.value.trim().slice(0, 38);
+    c.fillStyle = "#f8fafc";
+    c.font = "700 28px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+    c.fillText(`Player: ${playerName}`, 60, 238);
+    if (uni) {
+      c.fillStyle = "#bae6fd";
+      c.font = "600 20px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+      c.fillText(uni, 60, 270);
+    }
+
+    // 3 Stat Cards
+    const stats = [
+      { label: "FINAL SCORE", value: `${score}`, color: "#facc15" },
+      { label: "MOSQUITOES ZAPPED", value: `${zappedCount}`, color: "#38bdf8" },
+      { label: "BEST COMBO", value: `${maxCombo}x`, color: "#4ade80" }
+    ];
+    stats.forEach((st, idx) => {
+      const sx = 60 + idx * 328;
+      const sy = 310;
+      c.fillStyle = "rgba(11, 23, 46, 0.9)";
+      c.strokeStyle = "rgba(56, 189, 248, 0.45)";
+      c.lineWidth = 2;
+      drawRoundedRectPath(c, sx, sy, 304, 150, 18);
+      c.fill();
+      c.stroke();
+
+      c.fillStyle = "#94a3b8";
+      c.font = "700 18px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+      c.textAlign = "center";
+      c.fillText(st.label, sx + 152, sy + 48);
+
+      c.fillStyle = st.color;
+      c.font = "900 58px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+      c.fillText(st.value, sx + 152, sy + 114);
+    });
+
+    // Footer
+    c.textAlign = "left";
+    c.fillStyle = "#fde68a";
+    c.font = "700 22px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+    c.fillText("Free Pre-Registration: https://isceee.uttara.ac.bd/", 60, 526);
+
+    c.textAlign = "right";
+    c.fillStyle = "#94a3b8";
+    c.font = "600 18px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+    c.fillText(new Date().toLocaleDateString(), 1020, 526);
+
+    const link = document.createElement("a");
+    link.download = `dengue-zap-score-${score}.png`;
+    link.href = card.toDataURL("image/png");
+    link.click();
+
+    const statusMsg = document.getElementById("save-status-msg");
+    statusMsg.style.color = "#4ade80";
+    statusMsg.textContent = "Score card image downloaded!";
+  });
+
+  let lastFrameTime = performance.now();
+
+  function update(dt) {
+    if (gameState !== "playing") return;
+
+    timeLeft -= dt;
+    secondTimer += dt;
+    if (secondTimer >= 0.25) {
+      secondTimer = 0;
+      updateHUD();
+    }
+
+    if (timeLeft <= 0) {
+      timeLeft = 0;
+      updateHUD();
+      endGame("Time's Up! Great Defense!");
+      return;
+    }
+
+    const vx = bat.x - bat.prevX;
+    bat.angle = Math.max(-0.65, Math.min(0.65, vx * 0.025 - 0.15));
+
+    const wantsZap = manualZapHeld || (autoZap && pointerDown);
+    if (wantsZap && battery > 2) {
+      bat.active = true;
+      battery = Math.max(0, battery - dt * (autoZap && !manualZapHeld ? 14 : 22));
+    } else {
+      bat.active = false;
+      battery = Math.min(100, battery + dt * 28);
+    }
+
+    if (comboTimer > 0) {
+      comboTimer -= dt;
+      if (comboTimer <= 0) combo = 0;
+    }
+
+    const progress = getDifficultyProgress();
+    const currentSpeedBoost = getSpeedMultiplier(progress);
+    const currentWobbleBoost = getWobbleMultiplier(progress);
+
+    spawnTimer -= dt;
+    if (spawnTimer <= 0) {
+      spawnInsect();
+      const baseInterval = getSpawnInterval(progress);
+      spawnTimer = baseInterval * (0.82 + Math.random() * 0.36);
+    }
+
+    for (let i = insects.length - 1; i >= 0; i--) {
+      const ins = insects[i];
+      ins.age += dt;
+      ins.wingPhase += dt * (36 + progress * 14);
+      if (ins.hitCooldown > 0) ins.hitCooldown -= dt;
+
+      // Smoothly scale velocity of existing insects as difficulty rises
+      ins.vx = ins.baseVx * currentSpeedBoost;
+      ins.vy = ins.baseVy * currentSpeedBoost;
+      ins.wobbleFreq = ins.baseWobbleFreq * currentWobbleBoost;
+
+      const perpX = -ins.vy;
+      const perpY = ins.vx;
+      const len = Math.hypot(perpX, perpY) || 1;
+      const wobble = Math.sin(ins.age * ins.wobbleFreq) * ins.wobbleAmp;
+
+      ins.x += (ins.vx + (perpX / len) * wobble) * dt;
+      ins.y += (ins.vy + (perpY / len) * wobble) * dt;
+
+      if (ins.age > 2.5 && (ins.x < -70 || ins.x > W + 70 || ins.y < -70 || ins.y > H + 70)) {
+        if (ins.type === "aedes" || ins.type === "boss") {
+          lives--;
+          updateHUD();
+          addFloatingText(Math.max(40, Math.min(W - 40, ins.x)), Math.max(60, Math.min(H - 40, ins.y)), "Dengue Escaped! -1❤️", "#f87171");
+          if (lives <= 0) {
+            endGame("Out of Lives!");
+            return;
+          }
+        }
+        insects.splice(i, 1);
+        continue;
+      }
+
+      if (bat.active && ins.hitCooldown <= 0) {
+        const dx = (ins.x - bat.x) / (bat.rx + ins.radius * 0.65);
+        const dy = (ins.y - bat.y) / (bat.ry + ins.radius * 0.65);
+        if (dx * dx + dy * dy <= 1.0) {
+          if (ins.type === "bee") {
+            playPenaltySound();
+            score = Math.max(0, score - 15);
+            lives--;
+            combo = 0;
+            addParticles(ins.x, ins.y, "#facc15", 16);
+            addFloatingText(ins.x, ins.y - 12, "-15 Bee! -1❤️", "#fbbf24");
+            insects.splice(i, 1);
+            updateHUD();
+            if (lives <= 0) {
+              endGame("Protect the Pollinators!");
+              return;
+            }
+            continue;
+          }
+
+          ins.hp--;
+          ins.hitCooldown = 0.25;
+          if (ins.hp <= 0) {
+            playZapSound(ins.type === "boss");
+            combo++;
+            comboTimer = 2.0;
+            if (combo > maxCombo) maxCombo = combo;
+
+            const basePts = ins.type === "boss" ? 50 : ins.type === "aedes" ? 25 : 10;
+            const bonus = combo >= 3 ? Math.min(25, combo * 3) : 0;
+            const gained = basePts + bonus;
+            score += gained;
+            zappedCount++;
+
+            const sparkColor = ins.type === "aedes" ? "#facc15" : ins.type === "boss" ? "#f87171" : "#38bdf8";
+            addParticles(ins.x, ins.y, sparkColor, ins.type === "boss" ? 24 : 15);
+            const label = combo >= 3 ? `+${gained} (${combo}x!)` : `+${gained}`;
+            addFloatingText(ins.x, ins.y - 10, label, sparkColor);
+
+            if (ins.type === "aedes" || ins.type === "boss") {
+              if (zappedCount % 3 === 1) showScienceToast();
+            }
+
+            insects.splice(i, 1);
+            updateHUD();
+          } else {
+            playZapSound(true);
+            addParticles(ins.x, ins.y, "#fb923c", 12);
+            addFloatingText(ins.x, ins.y - 12, "ARMOR HIT!", "#fb923c");
+          }
+        }
+      }
+    }
+
+    for (let i = 0; i < MAX_PARTICLES; i++) {
+      const p = particles[i];
+      if (!p.active) continue;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      if (p.life <= 0) p.active = false;
+    }
+
+    for (let i = 0; i < MAX_FLOATING_TEXTS; i++) {
+      const ft = floatingTexts[i];
+      if (!ft.active) continue;
+      ft.y -= 42 * dt;
+      ft.life -= dt;
+      if (ft.life <= 0) ft.active = false;
+    }
+  }
+
+  function drawBackground() {
+    ctx.drawImage(bgCanvas, 0, 0, W, H);
+  }
+
+  function drawInsect(ins) {
+    ctx.save();
+    ctx.translate(ins.x, ins.y);
+    const dir = ins.vx >= 0 ? 1 : -1;
+    ctx.scale(dir, 1);
+
+    const wingFlap = Math.sin(ins.wingPhase) * 0.45;
+
+    if (ins.type === "bee") {
+      ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+      ctx.beginPath();
+      ctx.ellipse(-2, -10, 10, 5, -0.4 + wingFlap, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#facc15";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 13, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-4, -7); ctx.lineTo(-4, 7);
+      ctx.moveTo(2, -7); ctx.lineTo(2, 7);
+      ctx.stroke();
+    } else {
+      const scale = ins.type === "boss" ? 1.45 : ins.type === "aedes" ? 1.12 : 1.0;
+      ctx.scale(scale, scale);
+
+      ctx.fillStyle = "rgba(226, 232, 240, 0.55)";
+      ctx.beginPath();
+      ctx.ellipse(-3, -10, 12, 4.5, -0.35 + wingFlap, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = ins.type === "culex" ? "#94a3b8" : "#f8fafc";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-4, 3); ctx.lineTo(-10, 12);
+      ctx.moveTo(0, 4); ctx.lineTo(-2, 13);
+      ctx.moveTo(4, 3); ctx.lineTo(9, 12);
+      ctx.stroke();
+
+      ctx.fillStyle = ins.type === "boss" ? "#dc2626" : ins.type === "aedes" ? "#1e293b" : "#475569";
+      ctx.beginPath();
+      ctx.ellipse(-4, 1, 10, 4.5, 0.15, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (ins.type === "aedes" || ins.type === "boss") {
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(-8, -2); ctx.lineTo(-8, 4);
+        ctx.moveTo(-4, -3); ctx.lineTo(-4, 5);
+        ctx.moveTo(0, -2); ctx.lineTo(0, 4);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.arc(7, -1, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "#f87171";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(10, -1);
+      ctx.lineTo(18, 1);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  function drawElectricBat() {
+    ctx.save();
+    ctx.translate(bat.x, bat.y);
+    ctx.rotate(bat.angle);
+
+    // Blit cached sprite (same visuals, zero per-frame clip() or shadowBlur cost)
+    const sprite = bat.active ? batActiveCanvas : batIdleCanvas;
+    ctx.drawImage(sprite, -BAT_ORIGIN_X, -BAT_ORIGIN_Y, BAT_SPRITE_W, BAT_SPRITE_H);
+
+    if (bat.active) {
+      ctx.strokeStyle = "#fef08a";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      for (let a = 0; a < 3; a++) {
+        let lx = (Math.random() - 0.5) * bat.rx * 1.3;
+        let ly = -bat.ry * 0.65;
+        ctx.moveTo(lx, ly);
+        for (let step = 0; step < 4; step++) {
+          lx += (Math.random() - 0.5) * 20;
+          ly += bat.ry * 0.32;
+          ctx.lineTo(lx, ly);
+        }
+      }
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  function render() {
+    drawBackground();
+    for (let i = 0; i < insects.length; i++) {
+      drawInsect(insects[i]);
+    }
+
+    for (let i = 0; i < MAX_PARTICLES; i++) {
+      const p = particles[i];
+      if (!p.active) continue;
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.font = "900 14px sans-serif";
+    ctx.textAlign = "center";
+    for (let i = 0; i < MAX_FLOATING_TEXTS; i++) {
+      const ft = floatingTexts[i];
+      if (!ft.active) continue;
+      ctx.globalAlpha = Math.min(1, ft.life * 1.4);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
+    }
+    ctx.globalAlpha = 1;
+
+    if (gameState === "playing" || gameState === "paused") {
+      drawElectricBat();
+    }
+  }
+
+  let tabHidden = document.hidden;
+  document.addEventListener("visibilitychange", () => {
+    tabHidden = document.hidden;
+    if (!tabHidden) {
+      lastFrameTime = performance.now();
+      needsStaticRender = true;
+    }
+  });
+
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+    lastFrameTime = now;
+    if (!tabHidden) {
+      if (gameState === "playing") {
+        update(dt);
+        render();
+      } else if (needsStaticRender) {
+        render();
+        needsStaticRender = false;
+      }
+    }
+    requestAnimationFrame(loop);
+  }
+
+  refreshChampionDisplays();
+  fetchLeaderboard(10).then(list => refreshChampionDisplays(list));
+  requestAnimationFrame(loop);
+</script>
+</body>
+</html>

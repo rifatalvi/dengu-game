@@ -1,0 +1,44 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model GameSession {
+  id        String   @id @default(uuid())
+  tokenHash String   @unique @map("token_hash")
+  startedAt DateTime @default(now()) @map("started_at")
+  expiresAt DateTime @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  ipHash    String?  @map("ip_hash")
+  score     Score?
+
+  @@index([expiresAt])
+  @@map("game_sessions")
+}
+
+model Score {
+  id         String       @id @default(uuid())
+  sessionId  String?      @unique @map("session_id")
+  session    GameSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+
+  playerName String       @map("player_name") @db.VarChar(40)
+  score      Int
+  zapped     Int
+  maxCombo   Int          @default(0) @map("max_combo")
+
+  // Private prize claim contact details — NEVER returned by public leaderboard endpoints
+  wantsPrize Boolean      @default(false) @map("wants_prize")
+  phone      String?      @db.VarChar(25)
+  email      String?      @db.VarChar(120)
+  university String?      @db.VarChar(100)
+
+  createdAt  DateTime     @default(now()) @map("created_at")
+
+  @@index([score(sort: Desc), createdAt(sort: Asc)], map: "idx_scores_rank")
+  @@index([wantsPrize, score(sort: Desc)], map: "idx_scores_prize")
+  @@map("scores")
+}

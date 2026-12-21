@@ -1,0 +1,41 @@
+import { z } from 'zod';
+declare const envSchema: z.ZodObject<{
+    NODE_ENV: z.ZodDefault<z.ZodEnum<["development", "production", "test"]>>;
+    PORT: z.ZodDefault<z.ZodNumber>;
+    DATABASE_URL: z.ZodString;
+    REDIS_URL: z.ZodString;
+    SESSION_SECRET: z.ZodString;
+    ADMIN_API_KEY: z.ZodString;
+    CORS_ORIGINS: z.ZodDefault<z.ZodString>;
+    MAX_SCORE_ALLOWED: z.ZodDefault<z.ZodNumber>;
+    MAX_ZAPPED_ALLOWED: z.ZodDefault<z.ZodNumber>;
+    MIN_GAME_DURATION_SEC: z.ZodDefault<z.ZodNumber>;
+    LEADERBOARD_CACHE_TTL_SEC: z.ZodDefault<z.ZodNumber>;
+}, "strip", z.ZodTypeAny, {
+    NODE_ENV: "development" | "production" | "test";
+    PORT: number;
+    DATABASE_URL: string;
+    REDIS_URL: string;
+    SESSION_SECRET: string;
+    ADMIN_API_KEY: string;
+    CORS_ORIGINS: string;
+    MAX_SCORE_ALLOWED: number;
+    MAX_ZAPPED_ALLOWED: number;
+    MIN_GAME_DURATION_SEC: number;
+    LEADERBOARD_CACHE_TTL_SEC: number;
+}, {
+    DATABASE_URL: string;
+    REDIS_URL: string;
+    SESSION_SECRET: string;
+    ADMIN_API_KEY: string;
+    NODE_ENV?: "development" | "production" | "test" | undefined;
+    PORT?: number | undefined;
+    CORS_ORIGINS?: string | undefined;
+    MAX_SCORE_ALLOWED?: number | undefined;
+    MAX_ZAPPED_ALLOWED?: number | undefined;
+    MIN_GAME_DURATION_SEC?: number | undefined;
+    LEADERBOARD_CACHE_TTL_SEC?: number | undefined;
+}>;
+export type AppEnv = z.infer<typeof envSchema>;
+export declare function validateEnv(config: Record<string, unknown>): AppEnv;
+export {};
