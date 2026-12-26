@@ -55,7 +55,7 @@ export class SubmitScoreDto {
   wantsPrize?: boolean = false;
 
   @ApiPropertyOptional({ example: '01712345678' })
-  @ValidateIf((o: SubmitScoreDto) => Boolean(o.wantsPrize))
+  @ValidateIf((o: SubmitScoreDto) => Boolean(o.phone && o.phone.trim().length > 0))
   @IsString()
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @Matches(/^[+\d][\d\s\-()]{6,20}$/, {
@@ -64,7 +64,7 @@ export class SubmitScoreDto {
   phone?: string;
 
   @ApiPropertyOptional({ example: 'student@uttara.ac.bd' })
-  @ValidateIf((o: SubmitScoreDto) => Boolean(o.wantsPrize))
+  @ValidateIf((o: SubmitScoreDto) => Boolean(o.wantsPrize) || Boolean(o.email && o.email.trim().length > 0))
   @IsString()
   @Transform(({ value }) =>
     typeof value === 'string' ? value.trim().toLowerCase() : value,
@@ -74,7 +74,7 @@ export class SubmitScoreDto {
   email?: string;
 
   @ApiPropertyOptional({ example: 'Uttara University' })
-  @ValidateIf((o: SubmitScoreDto) => Boolean(o.wantsPrize))
+  @ValidateIf((o: SubmitScoreDto) => Boolean(o.university && o.university.trim().length > 0))
   @IsString()
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @MinLength(2, { message: 'Please enter your university name' })

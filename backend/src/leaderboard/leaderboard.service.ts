@@ -147,9 +147,9 @@ export class LeaderboardService implements OnModuleInit {
           zapped: dto.zapped,
           maxCombo: dto.maxCombo ?? 0,
           wantsPrize,
-          phone: wantsPrize ? (dto.phone?.trim() ?? null) : null,
-          email: wantsPrize ? (dto.email?.trim().toLowerCase() ?? null) : null,
-          university: wantsPrize ? (dto.university?.trim() ?? null) : null,
+          phone: wantsPrize ? (dto.phone?.trim() || null) : null,
+          email: wantsPrize ? (dto.email?.trim().toLowerCase() || null) : null,
+          university: wantsPrize ? (dto.university?.trim() || null) : null,
         },
         select: {
           id: true,
