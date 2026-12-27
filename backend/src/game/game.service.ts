@@ -15,7 +15,7 @@ export interface VerifiedSession {
 
 @Injectable()
 export class GameService {
-  private readonly sessionTtlMs = 5 * 60 * 1000; // 5 minutes to finish 60s game + enter name/prize info
+  private readonly sessionTtlMs = 20 * 60 * 1000; // 20 minutes to finish 10-min game + save score/prize info
 
   constructor(
     private readonly prisma: PrismaService,

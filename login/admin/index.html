@@ -574,6 +574,25 @@
       display: flex;
       align-items: center;
       gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .week-select {
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid var(--sidebar-border);
+      background: var(--card);
+      color: var(--foreground);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+      max-width: 240px;
+    }
+
+    .week-select:focus {
+      border-color: var(--primary);
     }
 
     .content {
@@ -1011,6 +1030,10 @@
           </div>
         </div>
         <div class="topbar-actions">
+          <select id="week-filter" class="week-select" title="Filter by Weekly Period" aria-label="Filter by Week">
+            <option value="current">This Week (Current)</option>
+            <option value="all">All Time</option>
+          </select>
           <button class="btn btn-outline btn-icon" id="theme-toggle" title="Toggle Light/Dark theme"
             aria-label="Toggle theme">
             <svg class="icon" id="theme-icon" viewBox="0 0 24 24">
@@ -1034,7 +1057,7 @@
         <section id="tab-overview">
           <div class="page-header">
             <h1>Dashboard Overview</h1>
-            <p>Live summary for Dengue Zap! — Aedes Defense (ISc 2027, Uttara University).</p>
+            <p id="overview-week-note">Live summary for Dengue Zap! — Aedes Defense (ISc 2027, Uttara University). Resets every Monday 12:00 AM (BD time).</p>
           </div>
 
           <div class="kpi-grid">
@@ -1439,10 +1462,36 @@
       errEl.classList.toggle("show", Boolean(errMsg));
     }
 
+    let selectedWeek = "current";
+
+    async function loadWeeks() {
+      try {
+        const res = await apiFetch("/api/admin/weeks");
+        if (!res.ok) return;
+        const data = await res.json();
+        const select = document.getElementById("week-filter");
+        if (!select || !Array.isArray(data.weeks)) return;
+        const prevVal = selectedWeek || "current";
+        const options = [];
+        for (const w of data.weeks) {
+          const prefix = w.isCurrent ? "This Week" : "Past Week";
+          const val = w.isCurrent ? "current" : w.key;
+          options.push(
+            `<option value="${esc(val)}">${esc(prefix)}: ${esc(w.label)} (${w.scoreCount} scores, ${w.prizeCount} prizes)</option>`
+          );
+        }
+        options.push(`<option value="all">All Time (All Weeks)</option>`);
+        select.innerHTML = options.join("");
+        const hasPrev = Array.from(select.options).some(o => o.value === prevVal);
+        selectedWeek = hasPrev ? prevVal : "current";
+        select.value = selectedWeek;
+      } catch {}
+    }
+
     function showDashboard() {
       loginView.classList.add("hidden");
       dashboardView.classList.remove("hidden");
-      refreshActiveTab();
+      loadWeeks().finally(() => refreshActiveTab());
     }
 
     document.getElementById("login-form").addEventListener("submit", async (e) => {
@@ -1515,7 +1564,17 @@
       btn.addEventListener("click", () => switchTab(btn.dataset.tab));
     });
 
-    document.getElementById("refresh-btn").addEventListener("click", refreshActiveTab);
+    document.getElementById("refresh-btn").addEventListener("click", async () => {
+      await loadWeeks();
+      await refreshActiveTab();
+    });
+
+    document.getElementById("week-filter").addEventListener("change", (e) => {
+      selectedWeek = e.target.value || "current";
+      rankingsPage = 1;
+      prizesPage = 1;
+      refreshActiveTab();
+    });
 
     function updateSystemView(sys) {
       document.getElementById("sys-pg").innerHTML = sys.postgres === "up"
@@ -1532,7 +1591,8 @@
 
     async function syncSidebarCounts() {
       try {
-        const res = await apiFetch("/api/admin/system");
+        const params = new URLSearchParams({ week: selectedWeek });
+        const res = await apiFetch(`/api/admin/system?${params.toString()}`);
         if (!res.ok) return;
         const data = await res.json();
         if (data.stats) {
@@ -1546,7 +1606,8 @@
     }
 
     async function loadSystem() {
-      const res = await apiFetch("/api/admin/system");
+      const params = new URLSearchParams({ week: selectedWeek });
+      const res = await apiFetch(`/api/admin/system?${params.toString()}`);
       const data = await res.json();
       if (data.stats) {
         document.getElementById("nav-players-count").textContent = data.stats.totalPlayers;
@@ -1558,10 +1619,22 @@
     }
 
     async function loadOverview() {
-      const res = await apiFetch("/api/admin/overview");
+      const params = new URLSearchParams({ week: selectedWeek });
+      const res = await apiFetch(`/api/admin/overview?${params.toString()}`);
       const data = await res.json();
       const s = data.stats;
       const sys = data.system;
+
+      const weekNote = document.getElementById("overview-week-note");
+      if (weekNote) {
+        if (data.week) {
+          weekNote.textContent = data.week.isCurrent
+            ? `Showing This Week (${data.week.label}) • Public leaderboard resets every Monday 12:00 AM (BD time).`
+            : `Viewing Archived Week: ${data.week.label} (read-only history — all scores & prize claims preserved).`;
+        } else {
+          weekNote.textContent = `Showing All Time across all weeks • Public leaderboard auto-resets every Monday 12:00 AM (BD time).`;
+        }
+      }
 
       document.getElementById("kpi-players").textContent = s.totalPlayers;
       document.getElementById("nav-players-count").textContent = s.totalPlayers;
@@ -1599,7 +1672,7 @@
 
     async function loadRankings() {
       const q = document.getElementById("rankings-search").value.trim();
-      const params = new URLSearchParams({ page: String(rankingsPage), limit: "25" });
+      const params = new URLSearchParams({ page: String(rankingsPage), limit: "25", week: selectedWeek });
       if (q) params.set("search", q);
 
       const res = await apiFetch(`/api/admin/scores?${params.toString()}`);
@@ -1638,7 +1711,7 @@
 
     async function loadPrizes() {
       const q = document.getElementById("prizes-search").value.trim();
-      const params = new URLSearchParams({ page: String(prizesPage), limit: "50" });
+      const params = new URLSearchParams({ page: String(prizesPage), limit: "50", week: selectedWeek });
       if (q) params.set("search", q);
 
       const res = await apiFetch(`/api/admin/apply-for-prize?${params.toString()}`);
@@ -1706,7 +1779,7 @@
 
     document.getElementById("export-all-csv").addEventListener("click", () => {
       downloadCSV(
-        "dengue-zap-all-rankings.csv",
+        `dengue-zap-rankings-${selectedWeek}.csv`,
         ["Rank", "Name", "Score", "Zapped", "Combo", "University", "Phone", "Email", "Prize", "Date"],
         lastRankingsRows.map(r => [r.rank, r.playerName, r.score, r.zapped, r.maxCombo, r.university || "", r.phone || "", r.email || "", r.wantsPrize ? "Yes" : "No", r.createdAt]),
       );
@@ -1715,7 +1788,7 @@
 
     document.getElementById("export-prizes-csv").addEventListener("click", () => {
       downloadCSV(
-        "dengue-zap-apply-for-prize.csv",
+        `dengue-zap-prizes-${selectedWeek}.csv`,
         ["Rank", "Name", "Score", "Zapped", "Combo", "Phone", "Email", "University", "Date"],
         lastPrizesRows.map(r => [r.rank, r.playerName, r.score, r.zapped, r.maxCombo, r.phone || "", r.email || "", r.university || "", r.createdAt]),
       );

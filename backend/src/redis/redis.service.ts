@@ -8,8 +8,16 @@ import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
 import type { AppEnv } from '../config/env.validation';
 
-export const LEADERBOARD_ZSET_KEY = 'dz:leaderboard:zset';
+export const LEADERBOARD_ZSET_PREFIX = 'dz:leaderboard:zset:';
 export const LEADERBOARD_CACHE_PREFIX = 'dz:leaderboard:top:';
+
+export function getLeaderboardZsetKey(weekKey: string): string {
+  return `${LEADERBOARD_ZSET_PREFIX}${weekKey}`;
+}
+
+export function getLeaderboardCacheKey(weekKey: string, limit: number): string {
+  return `${LEADERBOARD_CACHE_PREFIX}${weekKey}:${limit}`;
+}
 
 @Injectable()
 export class RedisService implements OnModuleInit, OnModuleDestroy {
@@ -73,26 +81,36 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  async invalidateWeekCache(weekKey: string): Promise<void> {
+    try {
+      await this.client.del(
+        getLeaderboardCacheKey(weekKey, 5),
+        getLeaderboardCacheKey(weekKey, 10),
+        getLeaderboardCacheKey(weekKey, 20),
+        getLeaderboardCacheKey(weekKey, 50),
+      );
+    } catch {
+      // Non-fatal
+    }
+  }
+
   async addLeaderboardScore(
+    weekKey: string,
     entryId: string,
     score: number,
     createdAtMs: number,
   ): Promise<number | null> {
     try {
+      const zsetKey = getLeaderboardZsetKey(weekKey);
       // Composite score so earlier timestamps rank higher on exact score ties
       const tieBreaker = (9_999_999_999_999 - createdAtMs) / 1e14;
       const composite = score + Math.max(0, Math.min(0.9999, tieBreaker));
 
-      await this.client.zadd(LEADERBOARD_ZSET_KEY, composite, entryId);
-      const rank = await this.client.zrevrank(LEADERBOARD_ZSET_KEY, entryId);
+      await this.client.zadd(zsetKey, composite, entryId);
+      const rank = await this.client.zrevrank(zsetKey, entryId);
 
-      // Invalidate bounded cached top lists (O(1), never uses blocking KEYS)
-      await this.client.del(
-        `${LEADERBOARD_CACHE_PREFIX}5`,
-        `${LEADERBOARD_CACHE_PREFIX}10`,
-        `${LEADERBOARD_CACHE_PREFIX}20`,
-        `${LEADERBOARD_CACHE_PREFIX}50`,
-      );
+      // Invalidate bounded cached top lists for this week (O(1), never uses blocking KEYS)
+      await this.invalidateWeekCache(weekKey);
 
       return rank !== null ? rank + 1 : null;
     } catch {

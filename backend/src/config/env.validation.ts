@@ -16,8 +16,8 @@ const envSchema = z.object({
   CORS_ORIGINS: z
     .string()
     .default('http://localhost:8080,http://127.0.0.1:8080'),
-  MAX_SCORE_ALLOWED: z.coerce.number().int().positive().default(8000),
-  MAX_ZAPPED_ALLOWED: z.coerce.number().int().positive().default(220),
+  MAX_SCORE_ALLOWED: z.coerce.number().int().positive().default(100000),
+  MAX_ZAPPED_ALLOWED: z.coerce.number().int().positive().default(3000),
   MIN_GAME_DURATION_SEC: z.coerce.number().min(0).default(3),
   LEADERBOARD_CACHE_TTL_SEC: z.coerce.number().int().min(1).max(120).default(8),
 });

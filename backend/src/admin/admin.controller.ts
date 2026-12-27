@@ -93,16 +93,30 @@ export class AdminController {
     };
   }
 
-  @Get('overview')
+  @Get('weeks')
   @ApiHeader({ name: 'Authorization', required: false })
   @ApiHeader({ name: 'x-admin-api-key', required: false })
-  @ApiOperation({ summary: 'Get admin dashboard overview stats and system health' })
-  async overview(
+  @ApiOperation({ summary: 'List current and previous weekly periods with score & prize counts' })
+  async weeks(
     @Headers('authorization') auth?: string,
     @Headers('x-admin-api-key') apiKey?: string,
   ) {
     this.verifyAdminAccess(auth, apiKey);
-    return this.leaderboardService.getAdminOverview();
+    return this.leaderboardService.getAvailableWeeks();
+  }
+
+  @Get('overview')
+  @ApiHeader({ name: 'Authorization', required: false })
+  @ApiHeader({ name: 'x-admin-api-key', required: false })
+  @ApiQuery({ name: 'week', required: false, example: 'current' })
+  @ApiOperation({ summary: 'Get admin dashboard overview stats and system health (optionally filtered by ?week=)' })
+  async overview(
+    @Headers('authorization') auth?: string,
+    @Headers('x-admin-api-key') apiKey?: string,
+    @Query('week') week?: string,
+  ) {
+    this.verifyAdminAccess(auth, apiKey);
+    return this.leaderboardService.getAdminOverview(week);
   }
 
   @Get('scores')
@@ -110,14 +124,16 @@ export class AdminController {
   @ApiHeader({ name: 'x-admin-api-key', required: false })
   @ApiQuery({ name: 'search', required: false })
   @ApiQuery({ name: 'prizeOnly', required: false })
+  @ApiQuery({ name: 'week', required: false, example: 'current' })
   @ApiQuery({ name: 'page', required: false })
   @ApiQuery({ name: 'limit', required: false })
-  @ApiOperation({ summary: 'List all user rankings and scores with search & pagination' })
+  @ApiOperation({ summary: 'List all user rankings and scores with search, week archive filter & pagination' })
   async scores(
     @Headers('authorization') auth?: string,
     @Headers('x-admin-api-key') apiKey?: string,
     @Query('search') search?: string,
     @Query('prizeOnly') prizeOnly?: string,
+    @Query('week') week?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
   ) {
@@ -125,6 +141,7 @@ export class AdminController {
     return this.leaderboardService.getAllScoresForAdmin({
       search,
       prizeOnly: prizeOnly === 'true' || prizeOnly === '1',
+      week,
       page: page ? Number.parseInt(page, 10) : 1,
       limit: limit ? Number.parseInt(limit, 10) : 50,
     });
@@ -134,13 +151,15 @@ export class AdminController {
   @ApiHeader({ name: 'Authorization', required: false })
   @ApiHeader({ name: 'x-admin-api-key', required: false })
   @ApiQuery({ name: 'search', required: false })
+  @ApiQuery({ name: 'week', required: false, example: 'current' })
   @ApiQuery({ name: 'page', required: false })
   @ApiQuery({ name: 'limit', required: false })
-  @ApiOperation({ summary: 'List all users who applied for prize with score and contact info' })
+  @ApiOperation({ summary: 'List all users who applied for prize with score, contact info & optional week filter' })
   async applyForPrize(
     @Headers('authorization') auth?: string,
     @Headers('x-admin-api-key') apiKey?: string,
     @Query('search') search?: string,
+    @Query('week') week?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
   ) {
@@ -148,6 +167,7 @@ export class AdminController {
     return this.leaderboardService.getAllScoresForAdmin({
       search,
       prizeOnly: true,
+      week,
       page: page ? Number.parseInt(page, 10) : 1,
       limit: limit ? Number.parseInt(limit, 10) : 50,
     });
@@ -156,19 +176,22 @@ export class AdminController {
   @Get('system')
   @ApiHeader({ name: 'Authorization', required: false })
   @ApiHeader({ name: 'x-admin-api-key', required: false })
+  @ApiQuery({ name: 'week', required: false })
   @ApiOperation({ summary: 'Get live system health, Redis cache metrics, and anti-cheat config' })
   async system(
     @Headers('authorization') auth?: string,
     @Headers('x-admin-api-key') apiKey?: string,
+    @Query('week') week?: string,
   ) {
     this.verifyAdminAccess(auth, apiKey);
-    const data = await this.leaderboardService.getAdminOverview();
+    const data = await this.leaderboardService.getAdminOverview(week);
     return {
       stats: {
         totalPlayers: data.stats.totalPlayers,
         totalPrizeClaims: data.stats.totalPrizeClaims,
       },
       system: data.system,
+      week: data.week,
     };
   }
 

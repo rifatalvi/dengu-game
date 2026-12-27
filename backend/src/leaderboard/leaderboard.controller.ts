@@ -25,12 +25,11 @@ export class LeaderboardController {
 
   @Get('leaderboard')
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Get public top scores (Redis-cached, NO phone/email exposed)' })
+  @ApiOperation({ summary: 'Get current week public top scores (auto-resets every Monday BD time, NO phone/email exposed)' })
   @ApiQuery({ name: 'limit', required: false, example: 10 })
   async getLeaderboard(@Query('limit') limit?: string) {
     const parsed = limit ? Number.parseInt(limit, 10) : 10;
-    const list = await this.leaderboardService.getTopScores(parsed);
-    return { list };
+    return this.leaderboardService.getTopScoresWithWeek(parsed);
   }
 
   @Post('leaderboard')
@@ -42,12 +41,14 @@ export class LeaderboardController {
 
   @Get('admin/prize-entries')
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Admin-only list of prize claim entries (name, phone, email, score)' })
+  @ApiOperation({ summary: 'Admin-only list of prize claim entries (optionally filtered by ?week=current|YYYY-MM-DD|all)' })
   @ApiHeader({ name: 'x-admin-api-key', required: true })
   @ApiQuery({ name: 'limit', required: false, example: 100 })
+  @ApiQuery({ name: 'week', required: false, example: 'current' })
   async getPrizeEntries(
     @Headers('x-admin-api-key') apiKey: string | undefined,
     @Query('limit') limit?: string,
+    @Query('week') week?: string,
   ) {
     const expected = this.config.get('ADMIN_API_KEY', { infer: true });
     if (!apiKey) {
@@ -59,6 +60,6 @@ export class LeaderboardController {
       throw new UnauthorizedException('Invalid admin API key');
     }
     const parsed = limit ? Number.parseInt(limit, 10) : 100;
-    return this.leaderboardService.getPrizeEntries(parsed);
+    return this.leaderboardService.getPrizeEntries(parsed, undefined, week);
   }
 }

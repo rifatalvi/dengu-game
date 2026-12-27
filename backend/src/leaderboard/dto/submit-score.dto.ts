@@ -25,20 +25,20 @@ export class SubmitScoreDto {
   @ApiProperty({ example: 420 })
   @IsInt()
   @Min(0)
-  @Max(10000)
+  @Max(200000)
   score!: number;
 
   @ApiProperty({ example: 18 })
   @IsInt()
   @Min(0)
-  @Max(500)
+  @Max(5000)
   zapped!: number;
 
   @ApiPropertyOptional({ example: 7 })
   @IsOptional()
   @IsInt()
   @Min(0)
-  @Max(500)
+  @Max(5000)
   maxCombo?: number = 0;
 
   @ApiProperty({ description: 'Signed token returned by POST /api/game/start' })

@@ -47,44 +47,79 @@
       flex-direction: column;
     }
 
-    /* Ultra-Compact Top HUD for Mobile Play Space */
+    /* Redesigned Floating 3-Zone Top Navigation HUD */
     #top-hud {
       position: absolute;
-      top: env(safe-area-inset-top, 0px);
-      left: 0;
-      right: 0;
+      top: calc(env(safe-area-inset-top, 0px) + 8px);
+      left: 10px;
+      right: 10px;
       z-index: 20;
-      display: flex;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
       align-items: center;
-      justify-content: space-between;
-      gap: 4px;
-      padding: 5px 8px;
-      background: rgba(8, 17, 36, 0.82);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      border-bottom: 1px solid rgba(56, 189, 248, 0.25);
+      gap: 8px;
+      padding: 0;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      pointer-events: none;
       font-size: 11px;
     }
 
     .hud-group {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
       flex-wrap: nowrap;
+      min-width: 0;
+      pointer-events: auto;
+    }
+
+    .hud-left {
+      justify-self: start;
+    }
+
+    .hud-center {
+      justify-self: center;
+    }
+
+    .hud-right {
+      justify-self: end;
+    }
+
+    .hud-capsule {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 7px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(10, 22, 48, 0.86) 0%, rgba(6, 14, 32, 0.82) 100%);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .hud-sep {
+      width: 1px;
+      height: 16px;
+      background: rgba(148, 163, 184, 0.24);
+      flex-shrink: 0;
     }
 
     .brand-chip {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
       background: #ffffff;
       color: var(--isc-navy);
-      padding: 2px 6px;
-      border-radius: 6px;
-      font-weight: 800;
-      font-size: 10px;
+      padding: 3px 9px 3px 5px;
+      border-radius: 999px;
+      font-weight: 900;
+      font-size: 10.5px;
       line-height: 1;
       flex-shrink: 0;
+      box-shadow: 0 2px 10px rgba(56, 189, 248, 0.24);
     }
 
     .brand-chip img {
@@ -94,83 +129,153 @@
     }
 
     .stat-pill {
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      gap: 3px;
-      background: rgba(15, 31, 61, 0.9);
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      padding: 3px 6px;
-      border-radius: 6px;
-      font-weight: 700;
-      font-size: 11px;
+      gap: 3.5px;
+      background: transparent;
+      border: none;
+      padding: 2px 4px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 11.5px;
+      color: #cbd5e1;
       white-space: nowrap;
+      box-shadow: none;
     }
 
     .stat-pill .val {
       color: var(--accent-yellow);
       font-variant-numeric: tabular-nums;
+      font-weight: 900;
+    }
+
+    .stat-pill.stat-time .val {
+      color: #7dd3fc;
     }
 
     .champ-pill {
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      gap: 3px;
-      background: rgba(250, 204, 21, 0.14);
-      border: 1px solid rgba(250, 204, 21, 0.45);
+      gap: 5px;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(250, 204, 21, 0.12));
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1.25px solid rgba(250, 204, 21, 0.58);
       color: #fef08a;
-      padding: 3px 6px;
-      border-radius: 6px;
-      font-size: 10.5px;
-      font-weight: 700;
-      max-width: 115px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 11.2px;
+      font-weight: 800;
+      max-width: 240px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
       cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35), 0 0 14px rgba(250, 204, 21, 0.14);
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .champ-pill:hover {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.34), rgba(250, 204, 21, 0.2));
+      transform: translateY(-1px);
     }
 
     .mini-batt {
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      gap: 3px;
-      background: rgba(15, 31, 61, 0.9);
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      padding: 3px 6px;
-      border-radius: 6px;
+      gap: 5px;
+      background: transparent;
+      border: none;
+      padding: 2px 3px 2px 5px;
+      border-radius: 999px;
     }
 
     .batt-track {
-      width: 28px;
+      width: 44px;
       height: 8px;
-      background: #1e293b;
-      border-radius: 3px;
+      background: rgba(15, 23, 42, 0.95);
+      border-radius: 999px;
       overflow: hidden;
-      border: 1px solid #475569;
+      border: 1px solid rgba(148, 163, 184, 0.42);
     }
 
     .batt-fill {
       height: 100%;
       width: 100%;
       background: var(--accent-green);
+      border-radius: 999px;
       transition: width 0.08s linear, background-color 0.2s;
     }
 
     .hud-btn {
-      background: rgba(30, 58, 138, 0.65);
-      border: 1px solid rgba(56, 189, 248, 0.4);
+      background: rgba(30, 58, 138, 0.62);
+      border: 1px solid rgba(56, 189, 248, 0.38);
       color: #e0f2fe;
-      border-radius: 6px;
-      padding: 3px 6px;
-      font-size: 10.5px;
-      font-weight: 700;
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-size: 10.8px;
+      font-weight: 800;
       cursor: pointer;
       white-space: nowrap;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .hud-btn.hud-icon-btn {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12.5px;
+    }
+
+    .hud-btn:hover {
+      background: rgba(56, 189, 248, 0.24);
+      border-color: rgba(125, 211, 252, 0.65);
+    }
+
+    .hud-btn:active {
+      transform: scale(0.94);
     }
 
     .hud-btn.active {
-      background: rgba(250, 204, 21, 0.22);
+      background: linear-gradient(135deg, rgba(250, 204, 21, 0.3), rgba(245, 158, 11, 0.2));
       border-color: var(--accent-yellow);
-      color: var(--accent-yellow);
+      color: #fef08a;
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.2);
+    }
+
+    @media (max-width: 780px) {
+      #top-hud {
+        top: calc(env(safe-area-inset-top, 0px) + 5px);
+        left: 6px;
+        right: 6px;
+        display: flex;
+        justify-content: space-between;
+        gap: 4px;
+      }
+      .hud-center {
+        display: none;
+      }
+      .hud-capsule {
+        padding: 3px 5px;
+        gap: 4px;
+      }
+      .brand-chip span {
+        display: none;
+      }
+      .brand-chip {
+        padding: 2px 5px;
+      }
+      .batt-track {
+        width: 28px;
+      }
+      .hud-btn.hud-icon-btn {
+        width: 25px;
+        height: 25px;
+        font-size: 11px;
+      }
     }
 
     /* Full-Screen Game Canvas */
@@ -216,28 +321,34 @@
       bottom: calc(env(safe-area-inset-bottom, 10px) + 14px);
       right: 14px;
       z-index: 18;
-      width: 64px;
-      height: 64px;
+      width: 66px;
+      height: 66px;
       border-radius: 50%;
-      border: 2.5px solid #facc15;
-      background: radial-gradient(circle at 30% 30%, #f59e0b, #b45309);
+      border: 2.5px solid #fde047;
+      background: radial-gradient(circle at 30% 25%, #fbbf24 0%, #f59e0b 55%, #b45309 100%);
       color: #ffffff;
       font-weight: 900;
-      font-size: 13px;
-      letter-spacing: 0.5px;
-      box-shadow: 0 4px 16px rgba(245, 158, 11, 0.45);
+      font-size: 12.5px;
+      letter-spacing: 0.6px;
+      box-shadow:
+        0 6px 22px rgba(245, 158, 11, 0.5),
+        0 0 0 4px rgba(250, 204, 21, 0.16),
+        inset 0 2px 6px rgba(255, 255, 255, 0.45);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.15s ease;
     }
 
     #zap-btn:active, #zap-btn.pressed {
       transform: scale(0.92);
-      background: radial-gradient(circle at 30% 30%, #fef08a, #eab308);
+      background: radial-gradient(circle at 30% 25%, #fef9c3 0%, #facc15 65%, #ca8a04 100%);
       color: #0f172a;
-      box-shadow: 0 0 24px rgba(250, 204, 21, 0.9);
+      box-shadow:
+        0 0 28px rgba(250, 204, 21, 0.95),
+        0 0 0 6px rgba(250, 204, 21, 0.25);
     }
 
     /* Modals (Start, Leaderboard, Game Over) */
@@ -564,16 +675,289 @@
       z-index: 50;
     }
 
-    /* Redesigned Game Over Modal (scoped strictly to #gameover-modal) */
+    #info-modal {
+      z-index: 55;
+    }
+
+    /* Redesigned Start Modal (scoped strictly to #start-modal) */
+    #start-modal .modal-card {
+      position: relative;
+      max-width: 390px;
+      padding: 22px 18px 18px;
+      background:
+        radial-gradient(120% 55% at 50% 0%, rgba(56, 189, 248, 0.22) 0%, rgba(56, 189, 248, 0) 65%),
+        radial-gradient(95% 45% at 50% 100%, rgba(250, 204, 21, 0.1) 0%, rgba(250, 204, 21, 0) 70%),
+        linear-gradient(170deg, #102042 0%, #091326 62%, #071020 100%);
+      border: 1.5px solid rgba(56, 189, 248, 0.48);
+      border-radius: 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+    }
+
+    #start-modal .info-icon-btn {
+      position: absolute;
+      top: 13px;
+      right: 13px;
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(56, 189, 248, 0.55);
+      background: rgba(15, 23, 42, 0.85);
+      color: #7dd3fc;
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-weight: 800;
+      font-size: 17px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.2);
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    #start-modal .info-icon-btn:hover {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: #fde047;
+      color: #fef08a;
+    }
+
+    #start-modal .info-icon-btn:active {
+      transform: scale(0.94);
+    }
+
+    #start-modal .start-hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    #start-modal .start-logo-wrap {
+      width: 78px;
+      height: 78px;
+      border-radius: 20px;
+      background: #ffffff;
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35), 0 0 0 3px rgba(56, 189, 248, 0.32);
+    }
+
+    #start-modal .start-logo-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    #start-modal .start-org-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #e2e8f0;
+      letter-spacing: 0.2px;
+      line-height: 1.25;
+    }
+
+    #start-modal .start-org-sub {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #7dd3fc;
+      margin-top: 2px;
+    }
+
+    #start-modal .start-game-title {
+      font-size: 29px;
+      font-weight: 900;
+      letter-spacing: 0.2px;
+      line-height: 1.1;
+      margin: 4px 0 6px;
+      background: linear-gradient(90deg, #38bdf8 0%, #7dd3fc 42%, #fde047 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    #start-modal .start-tag-pill {
+      display: inline-block;
+      padding: 3px 11px;
+      margin-bottom: 9px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      color: #bae6fd;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 1.6px;
+      text-transform: uppercase;
+    }
+
+    #start-modal .game-subtitle {
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: #cbd5e1;
+      margin: 0 auto 14px;
+      max-width: 290px;
+    }
+
+    #start-modal .champion-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      margin: 0 0 14px;
+      border-radius: 13px;
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.18), rgba(250, 204, 21, 0.08));
+      border: 1.25px solid rgba(250, 204, 21, 0.55);
+      box-shadow: 0 0 16px rgba(250, 204, 21, 0.1);
+      text-align: left;
+    }
+
+    #start-modal .champ-info {
+      min-width: 0;
+    }
+
+    #start-modal .champ-info small {
+      display: block;
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: #fde68a;
+    }
+
+    #start-modal #start-champ-name {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #start-modal #start-champ-score {
+      font-size: 15px;
+      font-weight: 900;
+      color: #facc15;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    #start-modal #start-btn {
+      padding: 12.5px 16px;
+      border-radius: 13px;
+      font-size: 15.5px;
+      background: linear-gradient(90deg, #0ea5e9 0%, #2563eb 100%);
+      box-shadow: 0 8px 22px rgba(37, 99, 235, 0.45);
+      transition: transform 0.12s ease, box-shadow 0.15s ease;
+    }
+
+    #start-modal #start-btn:hover {
+      box-shadow: 0 10px 26px rgba(14, 165, 233, 0.5);
+    }
+
+    #start-modal #start-lb-btn {
+      margin-top: 9px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1.25px solid rgba(250, 204, 21, 0.48);
+      background: rgba(15, 23, 42, 0.8);
+      color: #fef08a;
+      font-size: 13px;
+      font-weight: 800;
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
+
+    #start-modal #start-lb-btn:hover {
+      background: rgba(250, 204, 21, 0.14);
+    }
+
+    #start-modal .start-info-hint {
+      margin-top: 11px;
+      font-size: 10.5px;
+      color: #94a3b8;
+    }
+
+    /* Info / How-to-Play Modal */
+    #info-modal .modal-card {
+      max-width: 400px;
+      padding: 18px 16px 16px;
+      background:
+        radial-gradient(120% 50% at 50% 0%, rgba(56, 189, 248, 0.16) 0%, rgba(56, 189, 248, 0) 65%),
+        linear-gradient(170deg, #102042 0%, #091326 100%);
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      border-radius: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
+    }
+
+    #info-modal .info-modal-title {
+      font-size: 18px;
+      font-weight: 900;
+      color: #e0f2fe;
+      margin: 0 0 3px;
+    }
+
+    #info-modal .info-modal-sub {
+      font-size: 11.5px;
+      color: #94a3b8;
+      margin: 0 0 12px;
+    }
+
+    #info-modal .legend-grid {
+      gap: 7px;
+      margin: 0 0 11px;
+    }
+
+    #info-modal .legend-item {
+      padding: 8px 9px;
+      border-radius: 11px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      font-size: 11px;
+      line-height: 1.3;
+    }
+
+    #info-modal .legend-item.li-culex { border-color: rgba(56, 189, 248, 0.4); }
+    #info-modal .legend-item.li-aedes { border-color: rgba(250, 204, 21, 0.45); }
+    #info-modal .legend-item.li-queen { border-color: rgba(248, 113, 113, 0.45); }
+    #info-modal .legend-item.li-bee   { border-color: rgba(74, 222, 128, 0.45); }
+
+    #info-modal .controls-box {
+      padding: 9px 11px;
+      border-radius: 11px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: #cbd5e1;
+      text-align: left;
+      margin-bottom: 12px;
+    }
+
+    #info-modal .controls-box strong {
+      color: #f8fafc;
+    }
+
+    #info-modal #info-close-btn {
+      padding: 10px 14px;
+      border-radius: 11px;
+      font-size: 14px;
+    }
+
+    /* Redesigned Compact Game Over Modal (scoped strictly to #gameover-modal) */
     #gameover-modal .modal-card {
       position: relative;
-      max-width: 420px;
-      padding: 13px 14px 12px;
+      max-width: 400px;
+      padding: 14px 14px 13px;
       scrollbar-width: thin;
       scrollbar-color: rgba(56, 189, 248, 0.35) transparent;
       background:
-        radial-gradient(120% 55% at 50% 0%, rgba(56, 189, 248, 0.16) 0%, rgba(56, 189, 248, 0) 65%),
-        radial-gradient(100% 45% at 50% 100%, rgba(250, 204, 21, 0.08) 0%, rgba(250, 204, 21, 0) 70%),
+        radial-gradient(120% 50% at 50% 0%, rgba(56, 189, 248, 0.18) 0%, rgba(56, 189, 248, 0) 65%),
+        radial-gradient(100% 45% at 50% 100%, rgba(250, 204, 21, 0.09) 0%, rgba(250, 204, 21, 0) 70%),
         linear-gradient(170deg, #102042 0%, #091326 62%, #071020 100%);
       border: 1.5px solid rgba(56, 189, 248, 0.45);
       border-radius: 20px;
@@ -581,7 +965,7 @@
     }
 
     #gameover-modal .modal-card::-webkit-scrollbar {
-      width: 5px;
+      width: 4px;
     }
 
     #gameover-modal .modal-card::-webkit-scrollbar-track {
@@ -596,7 +980,7 @@
     #gameover-modal .event-banner {
       border-radius: 12px;
       padding: 6px 10px;
-      margin-bottom: 8px;
+      margin-bottom: 9px;
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
     }
 
@@ -604,7 +988,7 @@
       font-size: 20px;
       font-weight: 900;
       letter-spacing: 0.2px;
-      margin: 1px 0 7px;
+      margin: 0 0 9px;
       background: linear-gradient(90deg, #e0f2fe 0%, #6ee7b7 55%, #fde047 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
@@ -613,7 +997,7 @@
 
     #gameover-modal .summary-stats {
       gap: 7px;
-      margin: 0 0 8px;
+      margin: 0 0 9px;
     }
 
     #gameover-modal .s-box {
@@ -626,8 +1010,8 @@
 
     #gameover-modal .s-box.s-score {
       border-color: rgba(250, 204, 21, 0.55);
-      background: linear-gradient(180deg, rgba(250, 204, 21, 0.14) 0%, rgba(15, 23, 42, 0.9) 100%);
-      box-shadow: 0 0 16px rgba(250, 204, 21, 0.14);
+      background: linear-gradient(180deg, rgba(250, 204, 21, 0.16) 0%, rgba(15, 23, 42, 0.9) 100%);
+      box-shadow: 0 0 16px rgba(250, 204, 21, 0.16);
     }
 
     #gameover-modal .s-box.s-zapped {
@@ -646,8 +1030,8 @@
     }
 
     #gameover-modal .s-box .s-val {
-      font-size: 19px;
-      line-height: 1.2;
+      font-size: 20px;
+      line-height: 1.15;
       margin-top: 2px;
     }
 
@@ -659,78 +1043,45 @@
       color: #4ade80;
     }
 
-    #gameover-modal .daily-gift-banner {
+    #gameover-modal .weekly-gift-pill {
       display: flex;
       align-items: center;
-      gap: 9px;
-      padding: 8px 11px;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 10px;
       margin: 0 0 9px;
-      border-radius: 12px;
-      text-align: left;
-      background: linear-gradient(135deg, rgba(245, 158, 11, 0.2) 0%, rgba(250, 204, 21, 0.08) 100%);
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.2), rgba(250, 204, 21, 0.12), rgba(245, 158, 11, 0.2));
       border: 1.25px solid rgba(250, 204, 21, 0.58);
-      box-shadow: 0 0 18px rgba(250, 204, 21, 0.12);
-    }
-
-    #gameover-modal .daily-gift-icon {
-      font-size: 20px;
-      line-height: 1;
-      flex-shrink: 0;
-    }
-
-    #gameover-modal .daily-gift-text {
-      font-size: 11.5px;
-      line-height: 1.3;
-      color: #fef3c7;
-    }
-
-    #gameover-modal .daily-gift-text strong {
-      display: block;
-      font-size: 12.2px;
-      font-weight: 900;
-      color: #fde047;
+      color: #fef08a;
+      font-size: 11.8px;
+      font-weight: 800;
+      box-shadow: 0 0 16px rgba(250, 204, 21, 0.12);
     }
 
     #gameover-modal .save-card {
-      background: rgba(10, 19, 38, 0.85);
+      background: rgba(10, 19, 38, 0.88);
       border: 1px solid rgba(56, 189, 248, 0.28);
-      border-radius: 13px;
-      padding: 9px 10px;
-      margin: 0 0 7px;
-      text-align: left;
+      border-radius: 14px;
+      padding: 10px;
+      margin: 0 0 9px;
     }
 
     #gameover-modal .save-inputs-grid {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
+      display: grid;
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 7px;
     }
 
-    #gameover-modal .field-wrap label {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 10.5px;
-      font-weight: 700;
-      color: #bae6fd;
-      margin-bottom: 3px;
-      padding-left: 2px;
-    }
-
-    #gameover-modal .field-wrap label span {
-      font-weight: 600;
-      color: #fde68a;
-      font-size: 9.8px;
-    }
-
-    #gameover-modal .field-wrap input {
+    #gameover-modal .save-inputs-grid input {
       width: 100%;
-      padding: 9px 11px;
+      min-width: 0;
+      padding: 9px 10px;
       border-radius: 9px;
       border: 1.4px solid rgba(56, 189, 248, 0.42);
       background: #0d182f;
       color: #ffffff;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 600;
       outline: none;
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -738,24 +1089,24 @@
       -webkit-user-select: text;
     }
 
-    #gameover-modal .field-wrap input::placeholder {
+    #gameover-modal .save-inputs-grid input::placeholder {
       color: #64748b;
       font-weight: 500;
     }
 
-    #gameover-modal .field-wrap input:focus {
+    #gameover-modal .save-inputs-grid input:focus {
       border-color: var(--accent-yellow);
       box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.16);
     }
 
-    #gameover-modal .field-wrap input:disabled {
+    #gameover-modal .save-inputs-grid input:disabled {
       opacity: 0.65;
     }
 
     #gameover-modal .save-btn {
       width: 100%;
       margin-top: 8px;
-      padding: 10px 14px;
+      padding: 9.5px 14px;
       border-radius: 10px;
       background: linear-gradient(90deg, #22c55e, #10b981);
       color: #052e16;
@@ -770,110 +1121,123 @@
     }
 
     #gameover-modal .prize-privacy-note {
-      font-size: 10px;
+      font-size: 9.8px;
       color: #94a3b8;
       text-align: center;
-      margin-top: 6px;
-      line-height: 1.3;
+      margin-top: 5px;
+      line-height: 1.25;
     }
 
     #gameover-modal #save-status-msg {
       min-height: 0;
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 700;
       text-align: center;
-      margin: 6px 0 0;
-      line-height: 1.35;
+      margin: 5px 0 0;
+      line-height: 1.3;
     }
 
     #gameover-modal #save-status-msg:empty {
       display: none;
     }
 
-    #gameover-modal .share-action-row {
-      margin: 0 0 7px;
-      gap: 7px;
+    #gameover-modal .quick-actions-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin: 0 0 9px;
     }
 
     #gameover-modal .fb-share-btn,
-    #gameover-modal .dl-score-btn {
-      padding: 9px 10px;
-      border-radius: 10px;
-      font-size: 12px;
-    }
-
+    #gameover-modal .dl-score-btn,
     #gameover-modal .lb-shortcut-btn {
-      width: 100%;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      padding: 8px 12px;
-      margin: 0 0 8px;
+      gap: 4px;
+      padding: 8.5px 6px;
       border-radius: 10px;
-      border: 1.4px solid rgba(250, 204, 21, 0.55);
-      background: linear-gradient(90deg, rgba(250, 204, 21, 0.14), rgba(56, 189, 248, 0.12));
-      color: #fef08a;
-      font-size: 12.5px;
+      font-size: 11.3px;
       font-weight: 800;
       cursor: pointer;
+      white-space: nowrap;
       transition: transform 0.12s ease, background 0.15s ease;
     }
 
+    #gameover-modal .lb-shortcut-btn {
+      border: 1.2px solid rgba(250, 204, 21, 0.55);
+      background: linear-gradient(135deg, rgba(250, 204, 21, 0.18), rgba(56, 189, 248, 0.12));
+      color: #fef08a;
+    }
+
     #gameover-modal .lb-shortcut-btn:active {
-      transform: scale(0.98);
+      transform: scale(0.97);
     }
 
     #gameover-modal .lb-shortcut-btn:hover {
-      background: linear-gradient(90deg, rgba(250, 204, 21, 0.22), rgba(56, 189, 248, 0.18));
+      background: linear-gradient(135deg, rgba(250, 204, 21, 0.28), rgba(56, 189, 248, 0.2));
     }
 
-    /* Compact invite spacing inside redesigned Game Over modal */
+    /* Sleek compact ISc 2027 invite strip */
     #gameover-modal .isc-invite-glow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
       margin-top: 0;
       padding: 8px 10px;
       border-radius: 12px;
+      text-align: left;
     }
 
     #gameover-modal .isc-congrats-heading {
-      font-size: 11.5px;
-      margin-bottom: 2px;
+      font-size: 11px;
+      font-weight: 800;
+      margin: 0;
+      line-height: 1.25;
+      color: #e2e8f0;
     }
 
-    #gameover-modal .isc-free-highlight {
-      font-size: 12.5px;
-      margin: 1px 0 5px;
+    #gameover-modal .isc-congrats-heading span {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      color: #4ade80;
     }
 
     #gameover-modal .isc-glow-btn {
+      width: auto;
+      flex-shrink: 0;
       padding: 7px 10px;
-      font-size: 12.5px;
-    }
-
-    #gameover-modal .isc-tap-hint {
-      margin-top: 3px;
-      font-size: 9.8px;
+      font-size: 11.2px;
+      border-radius: 9px;
+      white-space: nowrap;
     }
 
     #gameover-modal #restart-btn {
-      margin-top: 9px;
+      margin-top: 10px;
       padding: 11px 14px;
       border-radius: 12px;
       font-size: 14.5px;
     }
 
-    @media (max-width: 420px) {
+    @media (max-width: 390px) {
       #gameover-modal .modal-card {
-        padding: 12px 12px 11px;
+        padding: 12px;
         border-radius: 16px;
       }
 
-      #gameover-modal .end-title {
-        font-size: 19px;
+      #gameover-modal .save-inputs-grid {
+        grid-template-columns: 1fr;
       }
 
-      #gameover-modal .s-box .s-val {
-        font-size: 17px;
+      #gameover-modal .isc-invite-glow {
+        flex-direction: column;
+        text-align: center;
+      }
+
+      #gameover-modal .isc-glow-btn {
+        width: 100%;
       }
     }
 
@@ -1051,27 +1415,38 @@
 </head>
 <body>
 <div id="game-wrapper">
-  <!-- Ultra-Compact Top HUD -->
+  <!-- Redesigned Floating 3-Zone Top Navigation HUD -->
   <div id="top-hud">
-    <div class="hud-group">
-      <div class="brand-chip" title="Innovation for Society 2027 - Dept. of EEE, Uttara University">
-        <img id="hud-logo" alt="ISc Logo" />
-        <span>ISc 2027</span>
+    <div class="hud-group hud-left">
+      <div class="hud-capsule">
+        <div class="brand-chip" title="Innovation for Society 2027 - Dept. of EEE, Uttara University">
+          <img id="hud-logo" alt="ISc Logo" />
+          <span>ISc 2027</span>
+        </div>
+        <div class="hud-sep"></div>
+        <div class="stat-pill">Pts <span class="val" id="hud-score">0</span></div>
+        <div class="hud-sep"></div>
+        <div class="stat-pill stat-time">⏱ <span class="val" id="hud-time">10:00</span></div>
+        <div class="hud-sep"></div>
+        <div class="stat-pill" id="hud-lives">❤️❤️❤️</div>
       </div>
-      <div class="stat-pill">Pts <span class="val" id="hud-score">0</span></div>
-      <div class="stat-pill">⏱ <span class="val" id="hud-time">60</span>s</div>
-      <div class="stat-pill" id="hud-lives">❤️❤️❤️</div>
     </div>
 
-    <div class="hud-group">
+    <div class="hud-group hud-center">
       <div class="champ-pill" id="hud-champ" title="Tap to view Top Scores">👑 Top: —</div>
-      <div class="mini-batt" title="Electric Bat Charge">
-        <span style="font-size:10px;">⚡</span>
-        <div class="batt-track"><div class="batt-fill" id="batt-fill"></div></div>
+    </div>
+
+    <div class="hud-group hud-right">
+      <div class="hud-capsule">
+        <div class="mini-batt" title="Electric Bat Charge">
+          <span style="font-size:11px; color:#facc15;">⚡</span>
+          <div class="batt-track"><div class="batt-fill" id="batt-fill"></div></div>
+        </div>
+        <div class="hud-sep"></div>
+        <button class="hud-btn active" id="auto-zap-btn" title="Toggle Auto-Zap on Touch/Drag">⚡ Auto</button>
+        <button class="hud-btn hud-icon-btn" id="lb-open-btn" title="Top Scores">🏆</button>
+        <button class="hud-btn hud-icon-btn" id="sound-btn" title="Toggle Sound">🔊</button>
       </div>
-      <button class="hud-btn active" id="auto-zap-btn" title="Toggle Auto-Zap on Touch/Drag">⚡Auto</button>
-      <button class="hud-btn" id="lb-open-btn" title="Top Scores">🏆</button>
-      <button class="hud-btn" id="sound-btn" title="Toggle Sound">🔊</button>
     </div>
   </div>
 
@@ -1087,48 +1462,65 @@
   <!-- START SCREEN MODAL -->
   <div class="overlay-modal" id="start-modal">
     <div class="modal-card">
-      <div class="event-banner">
-        <img id="start-logo" alt="ISc 2027 Logo" />
-        <div class="event-banner-text">
-          Innovation for Society 2027
-          <span>Organized by Department of EEE, Uttara University</span>
+      <button type="button" class="info-icon-btn" id="start-info-btn" title="How to play & insect guide" aria-label="How to play and insect guide">i</button>
+
+      <div class="start-hero">
+        <div class="start-logo-wrap">
+          <img id="start-logo" alt="ISc 2027 Logo" />
         </div>
+        <div class="start-org-title">Innovation for Society 2027</div>
+        <div class="start-org-sub">Department of EEE, Uttara University</div>
       </div>
 
-      <div class="game-title">Dengue Zap! — Aedes Defense</div>
-      <div class="game-subtitle">Protect the community from dengue-carrying Aedes mosquitoes with your electric bat!</div>
+      <div class="start-game-title">Dengue Zap!</div>
+      <div class="start-tag-pill">Aedes Defense</div>
+      <div class="game-subtitle">Zap dengue-carrying Aedes mosquitoes &amp; protect the honeybees!</div>
 
       <div class="champion-box">
-        <span>👑 <strong>Highest Score:</strong> <span id="start-champ-name">None yet</span></span>
-        <span style="font-weight:900; color:#facc15;" id="start-champ-score">0 pts</span>
+        <div class="champ-info">
+          <small>👑 Highest Score</small>
+          <span id="start-champ-name">None yet</span>
+        </div>
+        <span id="start-champ-score">0 pts</span>
       </div>
 
+      <button class="primary-btn" id="start-btn">⚡ Start Dengue Defense</button>
+      <button class="secondary-btn" id="start-lb-btn">🏆 View Top Scores Leaderboard</button>
+      <div class="start-info-hint">Tap the <strong>i</strong> button above for insect guide &amp; controls</div>
+    </div>
+  </div>
+
+  <!-- INFO / HOW TO PLAY MODAL -->
+  <div class="overlay-modal hidden" id="info-modal">
+    <div class="modal-card">
+      <div class="info-modal-title">How to Play &amp; Insect Guide</div>
+      <div class="info-modal-sub">Know your targets before you start zapping!</div>
+
       <div class="legend-grid">
-        <div class="legend-item">
+        <div class="legend-item li-culex">
           <strong style="color:#38bdf8;">🦟 Culex Mosquito (+10)</strong>
           Common night-biting mosquito.
         </div>
-        <div class="legend-item">
+        <div class="legend-item li-aedes">
           <strong style="color:#facc15;">🦓 Aedes aegypti (+25)</strong>
           Striped dengue vector! Zap fast.
         </div>
-        <div class="legend-item">
+        <div class="legend-item li-queen">
           <strong style="color:#f87171;">👑 Dengue Queen (+50)</strong>
           2-hit armored swarm leader!
         </div>
-        <div class="legend-item">
-          <strong style="color:#4ade80;">🐝 Honeybee (-15 & -1❤️)</strong>
+        <div class="legend-item li-bee">
+          <strong style="color:#4ade80;">🐝 Honeybee (-15 &amp; -1❤️)</strong>
           Helpful pollinator — do NOT zap!
         </div>
       </div>
 
-      <p style="font-size:11.5px; color:#94a3b8; margin-bottom:10px;">
-        <strong>Mobile:</strong> Drag anywhere to move & auto-zap (or hold <strong>ZAP</strong>).<br/>
-        <strong>PC:</strong> Move mouse & hold <strong>Left Click</strong> or <strong>Space</strong>.
-      </p>
+      <div class="controls-box">
+        <strong>📱 Mobile:</strong> Drag anywhere to move &amp; auto-zap (or hold <strong>ZAP</strong>).<br/>
+        <strong>💻 PC:</strong> Move mouse &amp; hold <strong>Left Click</strong> or <strong>Space</strong>.
+      </div>
 
-      <button class="primary-btn" id="start-btn">⚡ Start Dengue Defense</button>
-      <button class="secondary-btn" id="start-lb-btn">🏆 View Top Scores Leaderboard</button>
+      <button type="button" class="primary-btn" id="info-close-btn">Got It</button>
     </div>
   </div>
 
@@ -1144,7 +1536,7 @@
       </div>
 
       <div class="game-title" style="font-size:20px;">🏆 Top Scores Leaderboard</div>
-      <div class="game-subtitle">Beat the champion and claim the #1 Dengue Defender spot!</div>
+      <div class="game-subtitle" id="lb-week-subtitle">This Week's Top Defenders • Resets every Monday</div>
 
       <div class="lb-wrap" id="modal-lb-list"></div>
 
@@ -1168,7 +1560,7 @@
 
       <div class="summary-stats">
         <div class="s-box s-score">
-          <div class="s-lbl">Your Score</div>
+          <div class="s-lbl">Score</div>
           <div class="s-val" id="end-score">0</div>
         </div>
         <div class="s-box s-zapped">
@@ -1176,57 +1568,41 @@
           <div class="s-val" id="end-zapped">0</div>
         </div>
         <div class="s-box s-combo">
-          <div class="s-lbl">Best Combo</div>
+          <div class="s-lbl">Combo</div>
           <div class="s-val" id="end-combo">0x</div>
         </div>
       </div>
 
-      <!-- Daily High Scorer Special Gift Notice -->
-      <div class="daily-gift-banner" role="note">
-        <div class="daily-gift-icon" aria-hidden="true">🎁</div>
-        <div class="daily-gift-text">
-          <strong>Daily High Scorer Gets a Special Gift!</strong>
-          Enter your name &amp; email below to save your score and qualify for today's gift.
-        </div>
-      </div>
+      <!-- Weekly High Scorer Special Gift Notice -->
+      <div class="weekly-gift-pill" role="note">🎁 Weekly High Scorer wins a Special Gift!</div>
 
-      <!-- Always-visible Name & Email Entry (no checkbox toggle) -->
+      <!-- Always-visible Name & Email Entry -->
       <div class="save-card" id="save-score-form">
         <div class="save-inputs-grid">
-          <div class="field-wrap">
-            <label for="player-name-input">Your Name</label>
-            <input type="text" id="player-name-input" maxlength="20" placeholder="Enter your name..." autocomplete="name" />
-          </div>
-          <div class="field-wrap">
-            <label for="player-email-input">Email Address <span>For Daily Gift</span></label>
-            <input type="email" id="player-email-input" maxlength="120" placeholder="name@example.com" autocomplete="email" />
-          </div>
+          <input type="text" id="player-name-input" maxlength="20" placeholder="Your name" aria-label="Your name" autocomplete="name" />
+          <input type="email" id="player-email-input" maxlength="120" placeholder="Email (weekly gift)" aria-label="Email address for weekly gift" autocomplete="email" />
         </div>
-        <button type="button" class="save-btn" id="save-score-btn">Save Score &amp; Join Gift Draw</button>
-        <div class="prize-privacy-note">🔒 Private: Email is never shown on the public leaderboard.</div>
+        <button type="button" class="save-btn" id="save-score-btn">Save Score</button>
+        <div class="prize-privacy-note">🔒 Email stays private</div>
         <div id="save-status-msg"></div>
       </div>
 
-      <!-- Share on Facebook & Download Score Card -->
-      <div class="share-action-row">
-        <button type="button" class="fb-share-btn" id="fb-share-btn">f Share on Facebook</button>
-        <button type="button" class="dl-score-btn" id="dl-score-btn">⬇ Download Score</button>
+      <!-- Share, Download & Leaderboard Shortcut -->
+      <div class="quick-actions-row">
+        <button type="button" class="fb-share-btn" id="fb-share-btn">f Share</button>
+        <button type="button" class="dl-score-btn" id="dl-score-btn">⬇ Download</button>
+        <button type="button" class="lb-shortcut-btn" id="end-lb-btn">🏆 Top Scores</button>
       </div>
 
-      <!-- Leaderboard Shortcut Link -->
-      <button type="button" class="lb-shortcut-btn" id="end-lb-btn">🏆 View Leaderboard &amp; Today's Top Scores →</button>
-
-      <!-- Compact ISc 2027 Pre-Registration Callout -->
+      <!-- Compact ISc 2027 Pre-Registration Strip -->
       <div class="isc-invite-glow">
-        <div class="isc-congrats-heading">🎉 ISc 2027 Pre-Registration is Open</div>
-        <div class="isc-free-highlight">✨ Completely Free — Join Now ✨</div>
+        <div class="isc-congrats-heading">🎉 ISc 2027 Registration<span>Completely Free</span></div>
         <a class="isc-glow-btn" href="https://isceee.uttara.ac.bd/" target="_blank" rel="noopener noreferrer">
-          🌐 https://isceee.uttara.ac.bd/
+          🌐 isceee.uttara.ac.bd
         </a>
-        <span class="isc-tap-hint">👆 Tap above to register for free!</span>
       </div>
 
-      <button class="primary-btn" id="restart-btn">🔄 Play Again &amp; Beat High Score</button>
+      <button class="primary-btn" id="restart-btn">🔄 Play Again</button>
     </div>
   </div>
 </div>
@@ -1315,6 +1691,12 @@
       const res = await fetchWithTimeout(apiUrl(`/api/leaderboard?limit=${encodeURIComponent(limit)}`));
       if (res.ok) {
         const data = await res.json();
+        if (data && data.week && data.week.label) {
+          const lbWeekEl = document.getElementById("lb-week-subtitle");
+          if (lbWeekEl) {
+            lbWeekEl.textContent = `Week: ${data.week.label} • Resets Mon 12:00 AM`;
+          }
+        }
         if (data && Array.isArray(data.list)) {
           cachedRemoteLeaderboard = data.list;
           remoteLbFetchedAt = now;
@@ -1569,25 +1951,184 @@
     bgCanvas.height = Math.max(1, Math.floor(H * DPR));
     bgCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
 
+    // 1. Rich twilight defense sky gradient (indigo -> midnight -> deep monsoon teal)
     const grad = bgCtx.createLinearGradient(0, 0, 0, H);
-    grad.addColorStop(0, "#081226");
-    grad.addColorStop(1, "#132a4f");
+    grad.addColorStop(0, "#050d20");
+    grad.addColorStop(0.45, "#091b3b");
+    grad.addColorStop(0.8, "#0d2b4e");
+    grad.addColorStop(1, "#123456");
     bgCtx.fillStyle = grad;
     bgCtx.fillRect(0, 0, W, H);
 
-    bgCtx.strokeStyle = "rgba(56, 189, 248, 0.06)";
+    // 2. Ambient tactical spotlights (center cyan glow + soft horizon emerald/amber mist)
+    const cx = W * 0.5;
+    const cy = H * 0.48;
+    const minDim = Math.min(W, H);
+
+    const centerGlow = bgCtx.createRadialGradient(cx, cy, minDim * 0.04, cx, cy, Math.max(W, H) * 0.62);
+    centerGlow.addColorStop(0, "rgba(56, 189, 248, 0.14)");
+    centerGlow.addColorStop(0.48, "rgba(14, 116, 144, 0.07)");
+    centerGlow.addColorStop(1, "rgba(5, 13, 32, 0)");
+    bgCtx.fillStyle = centerGlow;
+    bgCtx.fillRect(0, 0, W, H);
+
+    const horizonGlow = bgCtx.createRadialGradient(W * 0.5, H * 0.96, 10, W * 0.5, H * 0.96, Math.max(W * 0.58, 300));
+    horizonGlow.addColorStop(0, "rgba(250, 204, 21, 0.08)");
+    horizonGlow.addColorStop(0.4, "rgba(16, 185, 129, 0.07)");
+    horizonGlow.addColorStop(1, "rgba(16, 185, 129, 0)");
+    bgCtx.fillStyle = horizonGlow;
+    bgCtx.fillRect(0, 0, W, H);
+
+    // 3. Soft deterministic stars in the upper night sky
+    let seed = 1337;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+    const starCount = Math.min(90, Math.max(36, Math.floor((W * H) / 14000)));
+    for (let i = 0; i < starCount; i++) {
+      const sx = rand() * W;
+      const sy = rand() * H * 0.68;
+      const sr = 0.7 + rand() * 1.3;
+      const alpha = 0.12 + rand() * 0.36;
+      bgCtx.fillStyle = i % 7 === 0
+        ? `rgba(254, 240, 138, ${alpha})`
+        : i % 3 === 0
+          ? `rgba(125, 211, 252, ${alpha})`
+          : `rgba(226, 232, 240, ${alpha * 0.9})`;
+      bgCtx.beginPath();
+      bgCtx.arc(sx, sy, sr, 0, Math.PI * 2);
+      bgCtx.fill();
+    }
+
+    // 4. Subtle dot-matrix tactical grid (replaces harsh uniform lines)
+    const step = 48;
+    bgCtx.strokeStyle = "rgba(56, 189, 248, 0.032)";
     bgCtx.lineWidth = 1;
-    const step = 44;
     bgCtx.beginPath();
-    for (let x = 0; x < W; x += step) {
+    for (let x = step / 2; x < W; x += step) {
       bgCtx.moveTo(x, 0);
       bgCtx.lineTo(x, H);
     }
-    for (let y = 0; y < H; y += step) {
+    for (let y = step / 2; y < H; y += step) {
       bgCtx.moveTo(0, y);
       bgCtx.lineTo(W, y);
     }
     bgCtx.stroke();
+
+    bgCtx.fillStyle = "rgba(125, 211, 252, 0.11)";
+    for (let x = step / 2; x < W; x += step) {
+      for (let y = step / 2; y < H; y += step) {
+        bgCtx.fillRect(x - 0.8, y - 0.8, 1.6, 1.6);
+      }
+    }
+
+    // 5. Concentric Aedes Defense radar rings & subtle crosshair
+    bgCtx.save();
+    bgCtx.translate(cx, cy);
+    const radii = [minDim * 0.18, minDim * 0.32, minDim * 0.46];
+    radii.forEach((r, idx) => {
+      bgCtx.beginPath();
+      bgCtx.setLineDash(idx === 1 ? [6, 8] : []);
+      bgCtx.strokeStyle = idx === 1 ? "rgba(56, 189, 248, 0.11)" : "rgba(56, 189, 248, 0.075)";
+      bgCtx.lineWidth = idx === 1 ? 1.2 : 1;
+      bgCtx.arc(0, 0, r, 0, Math.PI * 2);
+      bgCtx.stroke();
+    });
+    bgCtx.setLineDash([]);
+
+    // Outer degree ticks
+    const outerR = radii[2];
+    bgCtx.strokeStyle = "rgba(125, 211, 252, 0.12)";
+    bgCtx.lineWidth = 1;
+    bgCtx.beginPath();
+    for (let a = 0; a < 24; a++) {
+      const ang = (a * Math.PI) / 12;
+      const inner = a % 3 === 0 ? outerR - 9 : outerR - 5;
+      bgCtx.moveTo(Math.cos(ang) * inner, Math.sin(ang) * inner);
+      bgCtx.lineTo(Math.cos(ang) * (outerR + 3), Math.sin(ang) * (outerR + 3));
+    }
+    bgCtx.stroke();
+
+    // Subtle crosshair lines
+    bgCtx.strokeStyle = "rgba(56, 189, 248, 0.055)";
+    bgCtx.beginPath();
+    bgCtx.moveTo(-outerR - 24, 0);
+    bgCtx.lineTo(outerR + 24, 0);
+    bgCtx.moveTo(0, -outerR - 24);
+    bgCtx.lineTo(0, outerR + 24);
+    bgCtx.stroke();
+    bgCtx.restore();
+
+    // 6. Distant crescent moon in upper-right sky (true transparent cutout)
+    const mx = W * 0.84;
+    const my = Math.max(82, H * 0.16);
+    const moonGlow = bgCtx.createRadialGradient(mx, my, 4, mx, my, 62);
+    moonGlow.addColorStop(0, "rgba(254, 249, 195, 0.24)");
+    moonGlow.addColorStop(0.5, "rgba(254, 240, 138, 0.06)");
+    moonGlow.addColorStop(1, "rgba(254, 240, 138, 0)");
+    bgCtx.fillStyle = moonGlow;
+    bgCtx.beginPath();
+    bgCtx.arc(mx, my, 62, 0, Math.PI * 2);
+    bgCtx.fill();
+
+    const moonSize = 40;
+    const moonCanvas = document.createElement("canvas");
+    moonCanvas.width = moonSize;
+    moonCanvas.height = moonSize;
+    const mCtx = moonCanvas.getContext("2d");
+    mCtx.fillStyle = "rgba(254, 249, 195, 0.55)";
+    mCtx.beginPath();
+    mCtx.arc(moonSize / 2, moonSize / 2, 14, 0, Math.PI * 2);
+    mCtx.fill();
+    mCtx.globalCompositeOperation = "destination-out";
+    mCtx.beginPath();
+    mCtx.arc(moonSize / 2 + 6, moonSize / 2 - 4, 12.5, 0, Math.PI * 2);
+    mCtx.fill();
+    bgCtx.drawImage(moonCanvas, mx - moonSize / 2, my - moonSize / 2);
+
+    // 7. Layered city skyline silhouette along bottom (atmospheric Dhaka / Uttara dusk feel)
+    const drawSkylineLayer = (baseAlpha, minH, maxH, winAlpha) => {
+      let bx = -10;
+      while (bx < W + 20) {
+        const bw = 28 + Math.floor(rand() * 44);
+        const bh = minH + Math.floor(rand() * (maxH - minH));
+        const by = H - bh;
+        bgCtx.fillStyle = `rgba(4, 10, 24, ${baseAlpha})`;
+        bgCtx.fillRect(bx, by, bw - 3, bh + 2);
+
+        // Occasional subtle rooftop antenna/spire
+        if (rand() > 0.72) {
+          bgCtx.fillRect(bx + bw * 0.45, by - 10, 2, 10);
+        }
+
+        // Subtle warm/cyan lit windows
+        if (winAlpha > 0 && bw > 34) {
+          const cols = Math.max(1, Math.floor((bw - 12) / 10));
+          const rows = Math.max(1, Math.floor((bh - 18) / 12));
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              if (rand() > 0.84) {
+                bgCtx.fillStyle = rand() > 0.35
+                  ? `rgba(253, 224, 71, ${winAlpha})`
+                  : `rgba(125, 211, 252, ${winAlpha * 0.85})`;
+                bgCtx.fillRect(bx + 6 + c * 10, by + 10 + r * 12, 4, 5);
+              }
+            }
+          }
+        }
+        bx += bw;
+      }
+    };
+    drawSkylineLayer(0.32, Math.max(38, H * 0.08), Math.max(92, H * 0.16), 0.14);
+    drawSkylineLayer(0.62, Math.max(24, H * 0.05), Math.max(64, H * 0.105), 0.22);
+
+    // 8. Soft edge vignette for high contrast & focus on active play area
+    const vig = bgCtx.createRadialGradient(cx, cy, minDim * 0.28, cx, cy, Math.max(W, H) * 0.78);
+    vig.addColorStop(0, "rgba(0, 0, 0, 0)");
+    vig.addColorStop(1, "rgba(2, 6, 18, 0.5)");
+    bgCtx.fillStyle = vig;
+    bgCtx.fillRect(0, 0, W, H);
   }
 
   // Offscreen electric bat sprite caches (eliminates per-frame clip() and shadowBlur)
@@ -1608,46 +2149,140 @@
     bCtx.clearRect(0, 0, BAT_SPRITE_W, BAT_SPRITE_H);
     bCtx.translate(BAT_ORIGIN_X, BAT_ORIGIN_Y);
 
-    bCtx.fillStyle = "#1e3a8a";
-    bCtx.strokeStyle = "#38bdf8";
-    bCtx.lineWidth = 2;
-    drawRoundedRectPath(bCtx, -7, BAT_RY - 2, 14, 46, 6);
+    // 1. Soft ambient aura baked once into the cached sprite
+    const aura = bCtx.createRadialGradient(0, 0, 12, 0, 0, 68);
+    if (isActive) {
+      aura.addColorStop(0, "rgba(254, 240, 138, 0.48)");
+      aura.addColorStop(0.5, "rgba(250, 204, 21, 0.2)");
+      aura.addColorStop(1, "rgba(250, 204, 21, 0)");
+    } else {
+      aura.addColorStop(0, "rgba(56, 189, 248, 0.26)");
+      aura.addColorStop(0.58, "rgba(14, 165, 233, 0.08)");
+      aura.addColorStop(1, "rgba(56, 189, 248, 0)");
+    }
+    bCtx.fillStyle = aura;
+    bCtx.beginPath();
+    bCtx.arc(0, 0, 68, 0, Math.PI * 2);
+    bCtx.fill();
+
+    // 2. Sculpted shoulder bridge connecting racket frame & ergonomic handle
+    bCtx.fillStyle = isActive ? "#ca8a04" : "#0369a1";
+    bCtx.beginPath();
+    bCtx.moveTo(-14, BAT_RY - 9);
+    bCtx.lineTo(14, BAT_RY - 9);
+    bCtx.lineTo(8.5, BAT_RY + 4);
+    bCtx.lineTo(-8.5, BAT_RY + 4);
+    bCtx.closePath();
+    bCtx.fill();
+
+    bCtx.fillStyle = isActive ? "#fde047" : "#38bdf8";
+    drawRoundedRectPath(bCtx, -10, BAT_RY - 3, 20, 5.5, 2.5);
+    bCtx.fill();
+
+    // 3. Contoured metallic handle with rubber grip ridges
+    const hGrad = bCtx.createLinearGradient(-9, 0, 9, 0);
+    hGrad.addColorStop(0, "#091326");
+    hGrad.addColorStop(0.32, "#1e3a8a");
+    hGrad.addColorStop(0.55, "#2563eb");
+    hGrad.addColorStop(0.85, "#0f234b");
+    hGrad.addColorStop(1, "#070e1f");
+    bCtx.fillStyle = hGrad;
+    bCtx.strokeStyle = isActive ? "#fde047" : "#38bdf8";
+    bCtx.lineWidth = 1.8;
+    drawRoundedRectPath(bCtx, -8.5, BAT_RY + 1, 17, 50, 8);
     bCtx.fill();
     bCtx.stroke();
 
-    bCtx.fillStyle = "#facc15";
-    bCtx.fillRect(-5, BAT_RY + 12, 10, 4);
-    bCtx.fillRect(-5, BAT_RY + 22, 10, 4);
+    // Side rubber grip bands
+    bCtx.fillStyle = "rgba(2, 6, 23, 0.55)";
+    for (let gy = BAT_RY + 10; gy <= BAT_RY + 30; gy += 6) {
+      drawRoundedRectPath(bCtx, -6.5, gy, 13, 3, 1.5);
+      bCtx.fill();
+    }
 
-    bCtx.fillStyle = isActive ? "rgba(250, 204, 21, 0.22)" : "rgba(15, 23, 42, 0.45)";
+    // Accent power button & glowing charge LED
+    bCtx.fillStyle = isActive ? "#fef08a" : "#facc15";
+    drawRoundedRectPath(bCtx, -4.5, BAT_RY + 11, 9, 7, 3);
+    bCtx.fill();
+    bCtx.fillStyle = isActive ? "#ef4444" : "#22c55e";
+    bCtx.beginPath();
+    bCtx.arc(0, BAT_RY + 39, 3, 0, Math.PI * 2);
+    bCtx.fill();
+    bCtx.fillStyle = "rgba(255,255,255,0.7)";
+    bCtx.beginPath();
+    bCtx.arc(-0.9, BAT_RY + 38.1, 1, 0, Math.PI * 2);
+    bCtx.fill();
+
+    // Handle bottom end-cap
+    bCtx.fillStyle = isActive ? "#eab308" : "#0284c7";
+    drawRoundedRectPath(bCtx, -7, BAT_RY + 46, 14, 5.5, 2.5);
+    bCtx.fill();
+
+    // 4. Mesh core tint (plasma gold when active, cool glass blue when idle)
+    const meshGrad = bCtx.createRadialGradient(-8, -12, 6, 0, 0, BAT_RY);
+    if (isActive) {
+      meshGrad.addColorStop(0, "rgba(254, 249, 195, 0.52)");
+      meshGrad.addColorStop(0.55, "rgba(250, 204, 21, 0.28)");
+      meshGrad.addColorStop(1, "rgba(217, 119, 6, 0.16)");
+    } else {
+      meshGrad.addColorStop(0, "rgba(125, 211, 252, 0.24)");
+      meshGrad.addColorStop(0.65, "rgba(14, 116, 144, 0.14)");
+      meshGrad.addColorStop(1, "rgba(15, 23, 42, 0.55)");
+    }
+    bCtx.fillStyle = meshGrad;
     bCtx.beginPath();
     bCtx.ellipse(0, 0, BAT_RX, BAT_RY, 0, 0, Math.PI * 2);
     bCtx.fill();
 
+    // 5. Crisp triple-layer electric mesh + diagonal gloss sheen
     bCtx.save();
     bCtx.clip();
-    bCtx.strokeStyle = isActive ? "rgba(254, 240, 138, 0.85)" : "rgba(148, 163, 184, 0.45)";
-    bCtx.lineWidth = 1.2;
+
+    bCtx.strokeStyle = isActive ? "rgba(254, 249, 195, 0.94)" : "rgba(125, 211, 252, 0.44)";
+    bCtx.lineWidth = isActive ? 1.35 : 1.05;
     bCtx.beginPath();
-    for (let gx = -BAT_RX; gx <= BAT_RX; gx += 10) {
+    for (let gx = -BAT_RX; gx <= BAT_RX; gx += 8.5) {
       bCtx.moveTo(gx, -BAT_RY);
       bCtx.lineTo(gx, BAT_RY);
     }
-    for (let gy = -BAT_RY; gy <= BAT_RY; gy += 10) {
+    for (let gy = -BAT_RY; gy <= BAT_RY; gy += 8.5) {
       bCtx.moveTo(-BAT_RX, gy);
       bCtx.lineTo(BAT_RX, gy);
     }
     bCtx.stroke();
+
+    // Subtle diagonal specular reflection
+    const sheen = bCtx.createLinearGradient(-BAT_RX, -BAT_RY, BAT_RX, BAT_RY);
+    sheen.addColorStop(0.18, "rgba(255,255,255,0)");
+    sheen.addColorStop(0.32, isActive ? "rgba(255,255,255,0.28)" : "rgba(224,242,254,0.16)");
+    sheen.addColorStop(0.42, "rgba(255,255,255,0)");
+    bCtx.fillStyle = sheen;
+    bCtx.fillRect(-BAT_RX, -BAT_RY, BAT_RX * 2, BAT_RY * 2);
+
     bCtx.restore();
 
-    bCtx.strokeStyle = isActive ? "#facc15" : "#38bdf8";
-    bCtx.lineWidth = isActive ? 4.5 : 3;
+    // 6. Outer beveled double-ring rim
+    bCtx.strokeStyle = isActive ? "#eab308" : "#0284c7";
+    bCtx.lineWidth = isActive ? 7 : 5.4;
     if (isActive) {
       bCtx.shadowColor = "#facc15";
-      bCtx.shadowBlur = 18;
+      bCtx.shadowBlur = 20;
     }
     bCtx.beginPath();
     bCtx.ellipse(0, 0, BAT_RX, BAT_RY, 0, 0, Math.PI * 2);
+    bCtx.stroke();
+
+    bCtx.shadowBlur = 0;
+    bCtx.strokeStyle = isActive ? "#fef08a" : "#7dd3fc";
+    bCtx.lineWidth = 2;
+    bCtx.beginPath();
+    bCtx.ellipse(0, 0, BAT_RX, BAT_RY, 0, 0, Math.PI * 2);
+    bCtx.stroke();
+
+    bCtx.strokeStyle = isActive ? "rgba(255,255,255,0.85)" : "rgba(224,242,254,0.5)";
+    bCtx.lineWidth = 1;
+    bCtx.beginPath();
+    bCtx.ellipse(0, 0, BAT_RX - 3.6, BAT_RY - 3.6, 0, 0, Math.PI * 2);
     bCtx.stroke();
   }
 
@@ -1672,7 +2307,8 @@
 
   let gameState = "start";
   let score = 0;
-  let timeLeft = 60;
+  const GAME_DURATION_SEC = 600; // 10 minutes
+  let timeLeft = GAME_DURATION_SEC;
   let lives = 3;
   let zappedCount = 0;
   let combo = 0;
@@ -1712,9 +2348,16 @@
   let spawnTimer = 0;
   let secondTimer = 0;
 
-  // Gradual smooth difficulty progression over the 60s round
+  // Gradual smooth difficulty progression over the 10-minute round
   function getDifficultyProgress() {
-    return Math.max(0, Math.min(1, (60 - timeLeft) / 60));
+    return Math.max(0, Math.min(1, (GAME_DURATION_SEC - timeLeft) / GAME_DURATION_SEC));
+  }
+
+  function formatTime(sec) {
+    const total = Math.max(0, Math.ceil(sec));
+    const m = Math.floor(total / 60);
+    const s = total % 60;
+    return `${m}:${String(s).padStart(2, "0")}`;
   }
 
   function getSpeedMultiplier(progress) {
@@ -1743,7 +2386,7 @@
     const roll = Math.random();
     let type = "culex";
     if (roll < 0.16) type = "bee";
-    else if (roll < 0.28 && timeLeft < 52) type = "boss";
+    else if (roll < 0.28 && timeLeft < GAME_DURATION_SEC - 8) type = "boss";
     else if (roll < 0.64) type = "aedes";
 
     const targetX = W * (0.2 + Math.random() * 0.6);
@@ -1882,6 +2525,17 @@
   document.getElementById("start-lb-btn").addEventListener("click", openLeaderboardModal);
   document.getElementById("end-lb-btn").addEventListener("click", openLeaderboardModal);
 
+  const infoModal = document.getElementById("info-modal");
+  document.getElementById("start-info-btn").addEventListener("click", () => {
+    infoModal.classList.remove("hidden");
+  });
+  document.getElementById("info-close-btn").addEventListener("click", () => {
+    infoModal.classList.add("hidden");
+  });
+  infoModal.addEventListener("click", (e) => {
+    if (e.target === infoModal) infoModal.classList.add("hidden");
+  });
+
   document.getElementById("lb-close-btn").addEventListener("click", () => {
     lbModal.classList.add("hidden");
     if (gameState === "paused") {
@@ -1901,7 +2555,7 @@
   function startGame() {
     initAudio();
     score = 0;
-    timeLeft = 60;
+    timeLeft = GAME_DURATION_SEC;
     lives = 3;
     zappedCount = 0;
     combo = 0;
@@ -1922,6 +2576,7 @@
     updateHUD();
     document.getElementById("start-modal").classList.add("hidden");
     document.getElementById("gameover-modal").classList.add("hidden");
+    infoModal.classList.add("hidden");
     lbModal.classList.add("hidden");
 
     gameState = "playing";
@@ -1936,7 +2591,7 @@
 
   function updateHUD() {
     hudScoreEl.textContent = score;
-    hudTimeEl.textContent = Math.max(0, Math.ceil(timeLeft));
+    hudTimeEl.textContent = formatTime(timeLeft);
     hudLivesEl.textContent = "❤️".repeat(Math.max(0, lives)) + "🖤".repeat(Math.max(0, 3 - lives));
 
     battFillEl.style.width = `${Math.max(0, battery)}%`;
@@ -1964,7 +2619,7 @@
     nameInput.disabled = false;
     emailInputEl.disabled = false;
     saveBtn.disabled = false;
-    saveBtn.textContent = "Save Score & Join Gift Draw";
+    saveBtn.textContent = "Save Score";
     statusMsg.style.color = "#4ade80";
     statusMsg.textContent = "";
 
@@ -1988,7 +2643,7 @@
       const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
       if (!emailOk) {
         statusMsg.style.color = "#f87171";
-        statusMsg.textContent = "Please enter a valid email address for the daily gift draw.";
+        statusMsg.textContent = "Please enter a valid email for the weekly gift.";
         emailInputEl.focus();
         return;
       }
@@ -2012,7 +2667,7 @@
 
     if (res.error) {
       saveBtn.disabled = false;
-      saveBtn.textContent = "Save Score & Join Gift Draw";
+      saveBtn.textContent = "Save Score";
       statusMsg.style.color = "#f87171";
       statusMsg.textContent = res.error;
       return;
@@ -2024,9 +2679,9 @@
     saveBtn.disabled = true;
     saveBtn.textContent = "Saved ✓";
 
-    const prizeNote = res.prizeRegistered ? " Entered in today's Special Gift draw!" : "";
-    const modeNote = res.offline ? " (saved locally — server offline)" : "";
-    statusMsg.textContent = `Saved! Ranked #${res.rank} on the Leaderboard!${prizeNote}${modeNote}`;
+    const prizeNote = res.prizeRegistered ? " Entered for the Weekly Gift!" : "";
+    const modeNote = res.offline ? " (offline)" : "";
+    statusMsg.textContent = `Saved! Ranked #${res.rank}.${prizeNote}${modeNote}`;
 
     refreshChampionDisplays(res.list);
   });
@@ -2324,68 +2979,229 @@
     const dir = ins.vx >= 0 ? 1 : -1;
     ctx.scale(dir, 1);
 
-    const wingFlap = Math.sin(ins.wingPhase) * 0.45;
+    const wingFlap = Math.sin(ins.wingPhase) * 0.55;
 
     if (ins.type === "bee") {
-      ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+      // Soft friendly warm aura so players instantly recognize the pollinator
+      const halo = ctx.createRadialGradient(0, 0, 4, 0, 0, 25);
+      halo.addColorStop(0, "rgba(250, 204, 21, 0.24)");
+      halo.addColorStop(1, "rgba(74, 222, 128, 0)");
+      ctx.fillStyle = halo;
       ctx.beginPath();
-      ctx.ellipse(-2, -10, 10, 5, -0.4 + wingFlap, 0, Math.PI * 2);
+      ctx.arc(0, 0, 25, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = "#facc15";
+      // Rear translucent wing
+      ctx.fillStyle = "rgba(224, 242, 254, 0.58)";
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.7)";
+      ctx.lineWidth = 0.9;
       ctx.beginPath();
-      ctx.ellipse(0, 0, 13, 8, 0, 0, Math.PI * 2);
+      ctx.ellipse(-6, -11, 9, 4.5, -0.78 + wingFlap * 0.85, 0, Math.PI * 2);
       ctx.fill();
-
-      ctx.strokeStyle = "#0f172a";
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(-4, -7); ctx.lineTo(-4, 7);
-      ctx.moveTo(2, -7); ctx.lineTo(2, 7);
-      ctx.stroke();
-    } else {
-      const scale = ins.type === "boss" ? 1.45 : ins.type === "aedes" ? 1.12 : 1.0;
-      ctx.scale(scale, scale);
-
-      ctx.fillStyle = "rgba(226, 232, 240, 0.55)";
-      ctx.beginPath();
-      ctx.ellipse(-3, -10, 12, 4.5, -0.35 + wingFlap, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.strokeStyle = ins.type === "culex" ? "#94a3b8" : "#f8fafc";
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.moveTo(-4, 3); ctx.lineTo(-10, 12);
-      ctx.moveTo(0, 4); ctx.lineTo(-2, 13);
-      ctx.moveTo(4, 3); ctx.lineTo(9, 12);
       ctx.stroke();
 
-      ctx.fillStyle = ins.type === "boss" ? "#dc2626" : ins.type === "aedes" ? "#1e293b" : "#475569";
+      // Tiny stinger tail
+      ctx.fillStyle = "#1e293b";
       ctx.beginPath();
-      ctx.ellipse(-4, 1, 10, 4.5, 0.15, 0, Math.PI * 2);
+      ctx.moveTo(-13, 0);
+      ctx.lineTo(-18, 1.5);
+      ctx.lineTo(-12.5, 4);
+      ctx.closePath();
       ctx.fill();
 
-      if (ins.type === "aedes" || ins.type === "boss") {
-        ctx.strokeStyle = "#ffffff";
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        ctx.moveTo(-8, -2); ctx.lineTo(-8, 4);
-        ctx.moveTo(-4, -3); ctx.lineTo(-4, 5);
-        ctx.moveTo(0, -2); ctx.lineTo(0, 4);
-        ctx.stroke();
-      }
+      // Cute plump golden body
+      const beeGrad = ctx.createLinearGradient(0, -10, 0, 10);
+      beeGrad.addColorStop(0, "#fef08a");
+      beeGrad.addColorStop(0.55, "#facc15");
+      beeGrad.addColorStop(1, "#d97706");
+      ctx.fillStyle = beeGrad;
+      ctx.beginPath();
+      ctx.ellipse(-1, 0.5, 13.5, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
 
+      // Smooth clipped dark stripes
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(-1, 0.5, 13.5, 9, 0, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(-10, -10, 3.8, 22);
+      ctx.fillRect(-2.5, -10, 4, 22);
+      ctx.restore();
+
+      // Fluffy amber collar + head
+      ctx.fillStyle = "#b45309";
+      ctx.beginPath();
+      ctx.arc(8.5, -0.5, 6.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cute shiny eye with white highlight
       ctx.fillStyle = "#0f172a";
       ctx.beginPath();
-      ctx.arc(7, -1, 4, 0, Math.PI * 2);
+      ctx.arc(10.5, -2, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(11.3, -2.8, 0.85, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.strokeStyle = "#f87171";
+      // Curved friendly antennae
+      ctx.strokeStyle = "#fde68a";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(11, -5.5); ctx.quadraticCurveTo(15, -11, 18, -9.5);
+      ctx.moveTo(9, -6); ctx.quadraticCurveTo(12, -12, 15, -12);
+      ctx.stroke();
+
+      // Front glossy wing
+      ctx.fillStyle = "rgba(255, 255, 255, 0.82)";
+      ctx.strokeStyle = "rgba(186, 230, 253, 0.9)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.ellipse(-1.5, -10.5, 10.5, 5.2, -0.38 + wingFlap, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Tiny feet
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-4, 8); ctx.lineTo(-6, 12);
+      ctx.moveTo(1, 8.5); ctx.lineTo(1, 12.5);
+      ctx.moveTo(6, 7.5); ctx.lineTo(8, 11.5);
+      ctx.stroke();
+    } else {
+      const isBoss = ins.type === "boss";
+      const isAedes = ins.type === "aedes";
+      const scale = isBoss ? 1.52 : isAedes ? 1.18 : 1.06;
+      ctx.scale(scale, scale);
+
+      // Jointed vector legs (white-striped on Aedes & Dengue Queen!)
+      const drawLeg = (x1, y1, x2, y2, x3, y3) => {
+        ctx.strokeStyle = isBoss ? "#fda4af" : isAedes ? "#f8fafc" : "#94a3b8";
+        ctx.lineWidth = 1.35;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.lineTo(x3, y3);
+        ctx.stroke();
+        if (isAedes || isBoss) {
+          ctx.fillStyle = "#0f172a";
+          ctx.fillRect((x1 + x2) / 2 - 1, (y1 + y2) / 2 - 1, 2, 2);
+          ctx.fillRect((x2 + x3) / 2 - 1, (y2 + y3) / 2 - 1, 2, 2);
+        }
+      };
+      drawLeg(-4, 3, -9, 9, -14, 15);
+      drawLeg(0, 4, -2, 10, -5, 16);
+      drawLeg(4, 3, 8, 9, 12, 14);
+
+      // Hind translucent wing
+      ctx.fillStyle = isBoss ? "rgba(254, 202, 202, 0.36)" : "rgba(186, 230, 253, 0.34)";
+      ctx.beginPath();
+      ctx.ellipse(-6, -8.5, 11, 3.8, -0.7 + wingFlap * 0.85, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Fore fluttering wing with faint sheen & outline
+      ctx.fillStyle = isBoss ? "rgba(254, 226, 226, 0.56)" : "rgba(224, 242, 254, 0.56)";
+      ctx.strokeStyle = isBoss ? "rgba(248, 113, 113, 0.5)" : "rgba(148, 163, 184, 0.45)";
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.ellipse(-1.5, -10.5, 13.5, 4.4, -0.32 + wingFlap, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Curved segmented abdomen
+      const abdColor = isBoss ? "#dc2626" : isAedes ? "#0f172a" : "#475569";
+      const abdHighlight = isBoss ? "#f87171" : isAedes ? "#334155" : "#64748b";
+      const abdGrad = ctx.createLinearGradient(0, -4, 0, 7);
+      abdGrad.addColorStop(0, abdHighlight);
+      abdGrad.addColorStop(1, abdColor);
+      ctx.fillStyle = abdGrad;
+      ctx.beginPath();
+      ctx.ellipse(-7, 2.2, 10.5, 4.3, 0.22, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Crisp Aedes / Queen white warning stripes
+      if (isAedes || isBoss) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(-7, 2.2, 10.5, 4.3, 0.22, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.fillStyle = isBoss ? "#fef08a" : "#ffffff";
+        ctx.fillRect(-13.5, -4, 2.1, 13);
+        ctx.fillRect(-9, -4, 2.2, 13);
+        ctx.fillRect(-4.5, -4, 2.1, 13);
+        ctx.restore();
+      }
+
+      // Arched thorax hump
+      ctx.fillStyle = isBoss ? "#991b1b" : isAedes ? "#1e293b" : "#334155";
+      ctx.beginPath();
+      ctx.ellipse(2.5, -1.5, 5.8, 4.8, -0.18, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Head
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.arc(8.5, -1, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Expressive glowing compound eye
+      ctx.fillStyle = isBoss ? "#fde047" : isAedes ? "#ef4444" : "#38bdf8";
+      ctx.beginPath();
+      ctx.arc(9.8, -1.8, 1.75, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.75)";
+      ctx.beginPath();
+      ctx.arc(10.3, -2.4, 0.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Fine feathery antennae
+      ctx.strokeStyle = isBoss ? "#fde047" : "#cbd5e1";
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(10, -4.5); ctx.lineTo(14.5, -9);
+      ctx.moveTo(8.5, -4.8); ctx.lineTo(12, -9.8);
+      ctx.stroke();
+
+      // Sharp needle proboscis
+      ctx.strokeStyle = isBoss ? "#fef08a" : "#f87171";
       ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.moveTo(10, -1);
-      ctx.lineTo(18, 1);
+      ctx.moveTo(12, 0);
+      ctx.lineTo(20.5, 2.5);
       ctx.stroke();
+
+      // Golden crown & HP pips on Dengue Queen!
+      if (isBoss) {
+        ctx.fillStyle = "#facc15";
+        ctx.strokeStyle = "#92400e";
+        ctx.lineWidth = 0.7;
+        ctx.beginPath();
+        ctx.moveTo(4.5, -5.5);
+        ctx.lineTo(5.2, -10.5);
+        ctx.lineTo(7.4, -7.8);
+        ctx.lineTo(8.6, -11.5);
+        ctx.lineTo(10.2, -7.8);
+        ctx.lineTo(12.2, -10.2);
+        ctx.lineTo(11.8, -5.2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Compact HP indicator pips above Queen
+        const maxHp = 2;
+        const hp = typeof ins.hp === "number" ? ins.hp : maxHp;
+        for (let p = 0; p < maxHp; p++) {
+          ctx.fillStyle = p < hp ? "#ef4444" : "rgba(15,23,42,0.75)";
+          ctx.strokeStyle = "#fde047";
+          ctx.lineWidth = 0.7;
+          ctx.beginPath();
+          ctx.arc(-4 + p * 6, -18, 2.1, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
     }
 
     ctx.restore();

@@ -5,12 +5,19 @@ import {
   OnModuleInit,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import {
+  buildWeekDateWhere,
+  getCurrentWeekWindow,
+  getWeekWindow,
+  resolveWeekParam,
+  type WeekWindow,
+} from '../common/week.util';
 import type { AppEnv } from '../config/env.validation';
 import { GameService } from '../game/game.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
-  LEADERBOARD_CACHE_PREFIX,
-  LEADERBOARD_ZSET_KEY,
+  getLeaderboardCacheKey,
+  getLeaderboardZsetKey,
   RedisService,
 } from '../redis/redis.service';
 import type { SubmitScoreDto } from './dto/submit-score.dto';
@@ -35,11 +42,14 @@ export class LeaderboardService implements OnModuleInit {
   ) {}
 
   async onModuleInit() {
-    // Rebuild Redis ZSET from PostgreSQL if Redis is empty (safe after restart)
+    // Rebuild current week's Redis ZSET from PostgreSQL if empty (safe after restart)
     try {
-      const zcount = await this.redis.client.zcard(LEADERBOARD_ZSET_KEY);
+      const week = getCurrentWeekWindow();
+      const zsetKey = getLeaderboardZsetKey(week.key);
+      const zcount = await this.redis.client.zcard(zsetKey);
       if (zcount === 0) {
         const rows = await this.prisma.score.findMany({
+          where: buildWeekDateWhere(week),
           orderBy: [{ score: 'desc' }, { createdAt: 'asc' }],
           take: 500,
           select: { id: true, score: true, createdAt: true },
@@ -49,10 +59,10 @@ export class LeaderboardService implements OnModuleInit {
           for (const row of rows) {
             const tieBreaker = (9_999_999_999_999 - row.createdAt.getTime()) / 1e14;
             const composite = row.score + Math.max(0, Math.min(0.9999, tieBreaker));
-            pipeline.zadd(LEADERBOARD_ZSET_KEY, composite, row.id);
+            pipeline.zadd(zsetKey, composite, row.id);
           }
           await pipeline.exec();
-          this.logger.log(`Rebuilt Redis leaderboard ZSET with ${rows.length} entries`);
+          this.logger.log(`Rebuilt Redis weekly leaderboard (${week.key}) with ${rows.length} entries`);
         }
       }
     } catch {
@@ -83,9 +93,21 @@ export class LeaderboardService implements OnModuleInit {
     };
   }
 
+  private formatWeekInfo(week: WeekWindow) {
+    return {
+      key: week.key,
+      label: week.label,
+      start: week.start.toISOString(),
+      end: week.end.toISOString(),
+      resetsAt: week.end.toISOString(),
+      isCurrent: week.isCurrent,
+    };
+  }
+
   async getTopScores(limitParam?: number): Promise<PublicScoreEntry[]> {
     const limit = this.normalizeLimit(limitParam);
-    const cacheKey = `${LEADERBOARD_CACHE_PREFIX}${limit}`;
+    const week = getCurrentWeekWindow();
+    const cacheKey = getLeaderboardCacheKey(week.key, limit);
 
     const cached = await this.redis.getJson<PublicScoreEntry[]>(cacheKey);
     if (cached) {
@@ -93,6 +115,7 @@ export class LeaderboardService implements OnModuleInit {
     }
 
     const rows = await this.prisma.score.findMany({
+      where: buildWeekDateWhere(week),
       orderBy: [{ score: 'desc' }, { createdAt: 'asc' }],
       take: limit,
       select: {
@@ -109,6 +132,15 @@ export class LeaderboardService implements OnModuleInit {
     await this.redis.setJson(cacheKey, result, ttl);
 
     return result;
+  }
+
+  async getTopScoresWithWeek(limitParam?: number) {
+    const week = getCurrentWeekWindow();
+    const list = await this.getTopScores(limitParam);
+    return {
+      list,
+      week: this.formatWeekInfo(week),
+    };
   }
 
   async submitScore(dto: SubmitScoreDto) {
@@ -161,8 +193,10 @@ export class LeaderboardService implements OnModuleInit {
       });
     });
 
-    // 3. Update Redis ZSET & invalidate cached top lists
+    // 3. Update current week's Redis ZSET & invalidate cached top lists
+    const currentWeek = getWeekWindow(created.createdAt, created.createdAt);
     let rank = await this.redis.addLeaderboardScore(
+      currentWeek.key,
       created.id,
       created.score,
       created.createdAt.getTime(),
@@ -171,6 +205,7 @@ export class LeaderboardService implements OnModuleInit {
     if (rank === null) {
       const higherCount = await this.prisma.score.count({
         where: {
+          ...buildWeekDateWhere(currentWeek),
           OR: [
             { score: { gt: created.score } },
             {
@@ -189,19 +224,94 @@ export class LeaderboardService implements OnModuleInit {
       entryId: created.id,
       rank,
       prizeRegistered: wantsPrize,
+      week: this.formatWeekInfo(currentWeek),
       list,
+    };
+  }
+
+  /**
+   * Admin-only endpoint listing the current week + all archived past weeks.
+   */
+  async getAvailableWeeks() {
+    const now = new Date();
+    const currentWeek = getWeekWindow(now, now);
+    const rows = await this.prisma.score.findMany({
+      select: {
+        playerName: true,
+        score: true,
+        wantsPrize: true,
+        createdAt: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    const map = new Map<
+      string,
+      {
+        week: WeekWindow;
+        scoreCount: number;
+        prizeCount: number;
+        topScore: number;
+        topPlayer: string | null;
+      }
+    >();
+
+    map.set(currentWeek.key, {
+      week: currentWeek,
+      scoreCount: 0,
+      prizeCount: 0,
+      topScore: 0,
+      topPlayer: null,
+    });
+
+    for (const row of rows) {
+      const w = getWeekWindow(row.createdAt, now);
+      let bucket = map.get(w.key);
+      if (!bucket) {
+        bucket = {
+          week: w,
+          scoreCount: 0,
+          prizeCount: 0,
+          topScore: 0,
+          topPlayer: null,
+        };
+        map.set(w.key, bucket);
+      }
+      bucket.scoreCount += 1;
+      if (row.wantsPrize) bucket.prizeCount += 1;
+      if (bucket.topPlayer === null || row.score > bucket.topScore) {
+        bucket.topScore = row.score;
+        bucket.topPlayer = row.playerName;
+      }
+    }
+
+    const weeks = Array.from(map.values())
+      .sort((a, b) => b.week.start.getTime() - a.week.start.getTime())
+      .map((item) => ({
+        ...this.formatWeekInfo(item.week),
+        scoreCount: item.scoreCount,
+        prizeCount: item.prizeCount,
+        topScore: item.topScore,
+        topPlayer: item.topPlayer,
+      }));
+
+    return {
+      currentWeekKey: currentWeek.key,
+      weeks,
     };
   }
 
   /**
    * Admin-only endpoint payload containing private prize claim contact info.
    */
-  async getPrizeEntries(limitParam = 100, search?: string) {
+  async getPrizeEntries(limitParam = 100, search?: string, weekParam?: string) {
     const take = Math.max(1, Math.min(500, Math.floor(limitParam || 100)));
     const q = search?.trim();
+    const week = resolveWeekParam(weekParam);
     const rows = await this.prisma.score.findMany({
       where: {
         wantsPrize: true,
+        ...buildWeekDateWhere(week),
         ...(q
           ? {
               OR: [
@@ -230,19 +340,19 @@ export class LeaderboardService implements OnModuleInit {
 
     return {
       total: rows.length,
+      week: week ? this.formatWeekInfo(week) : null,
       entries: rows,
     };
   }
 
   async rebuildRedisLeaderboard(): Promise<number> {
-    await this.redis.client.del(
-      LEADERBOARD_ZSET_KEY,
-      `${LEADERBOARD_CACHE_PREFIX}5`,
-      `${LEADERBOARD_CACHE_PREFIX}10`,
-      `${LEADERBOARD_CACHE_PREFIX}20`,
-      `${LEADERBOARD_CACHE_PREFIX}50`,
-    );
+    const week = getCurrentWeekWindow();
+    const zsetKey = getLeaderboardZsetKey(week.key);
+    await this.redis.client.del(zsetKey);
+    await this.redis.invalidateWeekCache(week.key);
+
     const rows = await this.prisma.score.findMany({
+      where: buildWeekDateWhere(week),
       orderBy: [{ score: 'desc' }, { createdAt: 'asc' }],
       take: 1000,
       select: { id: true, score: true, createdAt: true },
@@ -252,25 +362,34 @@ export class LeaderboardService implements OnModuleInit {
       for (const row of rows) {
         const tieBreaker = (9_999_999_999_999 - row.createdAt.getTime()) / 1e14;
         const composite = row.score + Math.max(0, Math.min(0.9999, tieBreaker));
-        pipeline.zadd(LEADERBOARD_ZSET_KEY, composite, row.id);
+        pipeline.zadd(zsetKey, composite, row.id);
       }
       await pipeline.exec();
     }
     return rows.length;
   }
 
-  async getAdminOverview() {
+  async getAdminOverview(weekParam?: string) {
+    const week = resolveWeekParam(weekParam);
+    const currentWeek = getCurrentWeekWindow();
+    const weekWhere = buildWeekDateWhere(week);
+    const sessionWhere = week
+      ? { startedAt: { gte: week.start, lt: week.end } }
+      : {};
+
     const [agg, totalPrizes, totalSessions, topRow, recentScores, pgUp, redisUp] =
       await Promise.all([
         this.prisma.score.aggregate({
+          where: weekWhere,
           _count: { id: true },
           _avg: { score: true },
           _max: { score: true, maxCombo: true },
           _sum: { zapped: true },
         }),
-        this.prisma.score.count({ where: { wantsPrize: true } }),
-        this.prisma.gameSession.count(),
+        this.prisma.score.count({ where: { ...weekWhere, wantsPrize: true } }),
+        this.prisma.gameSession.count({ where: sessionWhere }),
         this.prisma.score.findFirst({
+          where: weekWhere,
           orderBy: [{ score: 'desc' }, { createdAt: 'asc' }],
           select: {
             playerName: true,
@@ -280,6 +399,7 @@ export class LeaderboardService implements OnModuleInit {
           },
         }),
         this.prisma.score.findMany({
+          where: weekWhere,
           orderBy: { createdAt: 'desc' },
           take: 5,
           select: {
@@ -299,12 +419,15 @@ export class LeaderboardService implements OnModuleInit {
 
     let zsetSize = 0;
     try {
-      zsetSize = await this.redis.client.zcard(LEADERBOARD_ZSET_KEY);
+      const targetZsetWeek = week ?? currentWeek;
+      zsetSize = await this.redis.client.zcard(getLeaderboardZsetKey(targetZsetWeek.key));
     } catch {
       zsetSize = 0;
     }
 
     return {
+      week: week ? this.formatWeekInfo(week) : null,
+      currentWeek: this.formatWeekInfo(currentWeek),
       stats: {
         totalPlayers: agg._count.id,
         totalPrizeClaims: totalPrizes,
@@ -333,6 +456,7 @@ export class LeaderboardService implements OnModuleInit {
   async getAllScoresForAdmin(params: {
     search?: string;
     prizeOnly?: boolean;
+    week?: string;
     limit?: number;
     page?: number;
   }) {
@@ -340,8 +464,10 @@ export class LeaderboardService implements OnModuleInit {
     const page = Math.max(1, Math.floor(params.page || 1));
     const skip = (page - 1) * take;
     const q = params.search?.trim();
+    const week = resolveWeekParam(params.week);
 
     const where = {
+      ...buildWeekDateWhere(week),
       ...(params.prizeOnly ? { wantsPrize: true } : {}),
       ...(q
         ? {
@@ -382,6 +508,7 @@ export class LeaderboardService implements OnModuleInit {
       page,
       limit: take,
       pages: Math.max(1, Math.ceil(total / take)),
+      week: week ? this.formatWeekInfo(week) : null,
       entries: rows.map((row, idx) => ({
         rank: skip + idx + 1,
         ...row,
@@ -392,20 +519,16 @@ export class LeaderboardService implements OnModuleInit {
   async deleteScoreById(id: string) {
     const existing = await this.prisma.score.findUnique({
       where: { id },
-      select: { id: true },
+      select: { id: true, createdAt: true },
     });
     if (!existing) {
       throw new BadRequestException('Score entry not found');
     }
     await this.prisma.score.delete({ where: { id } });
+    const entryWeek = getWeekWindow(existing.createdAt, existing.createdAt);
     try {
-      await this.redis.client.zrem(LEADERBOARD_ZSET_KEY, id);
-      await this.redis.client.del(
-        `${LEADERBOARD_CACHE_PREFIX}5`,
-        `${LEADERBOARD_CACHE_PREFIX}10`,
-        `${LEADERBOARD_CACHE_PREFIX}20`,
-        `${LEADERBOARD_CACHE_PREFIX}50`,
-      );
+      await this.redis.client.zrem(getLeaderboardZsetKey(entryWeek.key), id);
+      await this.redis.invalidateWeekCache(entryWeek.key);
     } catch {
       // Non-fatal
     }
