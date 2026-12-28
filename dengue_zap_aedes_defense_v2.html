@@ -183,20 +183,33 @@
     .mini-batt {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      background: transparent;
-      border: none;
-      padding: 2px 3px 2px 5px;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(74, 222, 128, 0.35);
+      padding: 3px 9px 3px 7px;
       border-radius: 999px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .mini-batt.low {
+      border-color: #ef4444;
+      box-shadow: 0 0 12px rgba(239, 68, 68, 0.55);
+      animation: battLowPulse 0.55s ease-in-out infinite alternate;
+    }
+
+    @keyframes battLowPulse {
+      from { background: rgba(127, 29, 29, 0.55); }
+      to   { background: rgba(220, 38, 38, 0.4); }
     }
 
     .batt-track {
-      width: 44px;
-      height: 8px;
-      background: rgba(15, 23, 42, 0.95);
+      width: 96px;
+      height: 13px;
+      background: rgba(2, 6, 23, 0.95);
       border-radius: 999px;
       overflow: hidden;
-      border: 1px solid rgba(148, 163, 184, 0.42);
+      border: 1.5px solid rgba(148, 163, 184, 0.55);
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
     }
 
     .batt-fill {
@@ -204,7 +217,20 @@
       width: 100%;
       background: var(--accent-green);
       border-radius: 999px;
-      transition: width 0.08s linear, background-color 0.2s;
+      transition: background-color 0.15s;
+    }
+
+    .batt-pct {
+      font-size: 11px;
+      font-weight: 900;
+      color: #4ade80;
+      font-variant-numeric: tabular-nums;
+      min-width: 31px;
+      text-align: right;
+    }
+
+    .mini-batt.low .batt-pct {
+      color: #fca5a5;
     }
 
     .hud-btn {
@@ -268,8 +294,17 @@
       .brand-chip {
         padding: 2px 5px;
       }
+      .mini-batt {
+        gap: 4px;
+        padding: 2px 6px 2px 5px;
+      }
       .batt-track {
-        width: 28px;
+        width: 54px;
+        height: 11px;
+      }
+      .batt-pct {
+        font-size: 9.8px;
+        min-width: 26px;
       }
       .hud-btn.hud-icon-btn {
         width: 25px;
@@ -1456,9 +1491,10 @@
 
     <div class="hud-group hud-right">
       <div class="hud-capsule">
-        <div class="mini-batt" title="Electric Bat Charge">
-          <span style="font-size:11px; color:#facc15;">⚡</span>
+        <div class="mini-batt" id="mini-batt-wrap" title="Electric Bat Charge — Release to recharge! 0% = Game Over">
+          <span style="font-size:13px; color:#facc15; line-height:1;">⚡</span>
           <div class="batt-track"><div class="batt-fill" id="batt-fill"></div></div>
+          <span class="batt-pct" id="batt-pct">100%</span>
         </div>
         <div class="hud-sep"></div>
         <button class="hud-btn active" id="auto-zap-btn" title="Toggle Auto-Zap on Touch/Drag">⚡ Auto</button>
@@ -1535,7 +1571,8 @@
 
       <div class="controls-box">
         <strong>📱 Mobile:</strong> Drag anywhere to move &amp; auto-zap (or hold <strong>ZAP</strong>).<br/>
-        <strong>💻 PC:</strong> Move mouse &amp; hold <strong>Left Click</strong> or <strong>Space</strong>.
+        <strong>💻 PC:</strong> Move mouse &amp; hold <strong>Left Click</strong> or <strong>Space</strong>.<br/>
+        <strong>🔋 Battery:</strong> Release to recharge — hitting <strong>0%</strong> ends the game!
       </div>
 
       <button type="button" class="primary-btn" id="info-close-btn">Got It</button>
@@ -1937,7 +1974,9 @@
   const hudScoreEl = document.getElementById("hud-score");
   const hudTimeEl = document.getElementById("hud-time");
   const hudLivesEl = document.getElementById("hud-lives");
+  const battWrapEl = document.getElementById("mini-batt-wrap");
   const battFillEl = document.getElementById("batt-fill");
+  const battPctEl = document.getElementById("batt-pct");
   const scienceToastEl = document.getElementById("science-toast");
   const emailInputEl = document.getElementById("player-email-input");
 
@@ -2021,66 +2060,7 @@
       bgCtx.fill();
     }
 
-    // 4. Subtle dot-matrix tactical grid (replaces harsh uniform lines)
-    const step = 48;
-    bgCtx.strokeStyle = "rgba(56, 189, 248, 0.032)";
-    bgCtx.lineWidth = 1;
-    bgCtx.beginPath();
-    for (let x = step / 2; x < W; x += step) {
-      bgCtx.moveTo(x, 0);
-      bgCtx.lineTo(x, H);
-    }
-    for (let y = step / 2; y < H; y += step) {
-      bgCtx.moveTo(0, y);
-      bgCtx.lineTo(W, y);
-    }
-    bgCtx.stroke();
-
-    bgCtx.fillStyle = "rgba(125, 211, 252, 0.11)";
-    for (let x = step / 2; x < W; x += step) {
-      for (let y = step / 2; y < H; y += step) {
-        bgCtx.fillRect(x - 0.8, y - 0.8, 1.6, 1.6);
-      }
-    }
-
-    // 5. Concentric Aedes Defense radar rings & subtle crosshair
-    bgCtx.save();
-    bgCtx.translate(cx, cy);
-    const radii = [minDim * 0.18, minDim * 0.32, minDim * 0.46];
-    radii.forEach((r, idx) => {
-      bgCtx.beginPath();
-      bgCtx.setLineDash(idx === 1 ? [6, 8] : []);
-      bgCtx.strokeStyle = idx === 1 ? "rgba(56, 189, 248, 0.11)" : "rgba(56, 189, 248, 0.075)";
-      bgCtx.lineWidth = idx === 1 ? 1.2 : 1;
-      bgCtx.arc(0, 0, r, 0, Math.PI * 2);
-      bgCtx.stroke();
-    });
-    bgCtx.setLineDash([]);
-
-    // Outer degree ticks
-    const outerR = radii[2];
-    bgCtx.strokeStyle = "rgba(125, 211, 252, 0.12)";
-    bgCtx.lineWidth = 1;
-    bgCtx.beginPath();
-    for (let a = 0; a < 24; a++) {
-      const ang = (a * Math.PI) / 12;
-      const inner = a % 3 === 0 ? outerR - 9 : outerR - 5;
-      bgCtx.moveTo(Math.cos(ang) * inner, Math.sin(ang) * inner);
-      bgCtx.lineTo(Math.cos(ang) * (outerR + 3), Math.sin(ang) * (outerR + 3));
-    }
-    bgCtx.stroke();
-
-    // Subtle crosshair lines
-    bgCtx.strokeStyle = "rgba(56, 189, 248, 0.055)";
-    bgCtx.beginPath();
-    bgCtx.moveTo(-outerR - 24, 0);
-    bgCtx.lineTo(outerR + 24, 0);
-    bgCtx.moveTo(0, -outerR - 24);
-    bgCtx.lineTo(0, outerR + 24);
-    bgCtx.stroke();
-    bgCtx.restore();
-
-    // 6. Distant crescent moon in upper-right sky (true transparent cutout)
+    // 4. Distant crescent moon in upper-right sky (true transparent cutout)
     const mx = W * 0.84;
     const my = Math.max(82, H * 0.16);
     const moonGlow = bgCtx.createRadialGradient(mx, my, 4, mx, my, 62);
@@ -2107,48 +2087,78 @@
     mCtx.fill();
     bgCtx.drawImage(moonCanvas, mx - moonSize / 2, my - moonSize / 2);
 
-    // 7. Layered city skyline silhouette along bottom (atmospheric Dhaka / Uttara dusk feel)
-    const drawSkylineLayer = (baseAlpha, minH, maxH, winAlpha) => {
-      let bx = -10;
-      while (bx < W + 20) {
-        const bw = 28 + Math.floor(rand() * 44);
-        const bh = minH + Math.floor(rand() * (maxH - minH));
-        const by = H - bh;
-        bgCtx.fillStyle = `rgba(4, 10, 24, ${baseAlpha})`;
-        bgCtx.fillRect(bx, by, bw - 3, bh + 2);
-
-        // Occasional subtle rooftop antenna/spire
-        if (rand() > 0.72) {
-          bgCtx.fillRect(bx + bw * 0.45, by - 10, 2, 10);
-        }
-
-        // Subtle warm/cyan lit windows
-        if (winAlpha > 0 && bw > 34) {
-          const cols = Math.max(1, Math.floor((bw - 12) / 10));
-          const rows = Math.max(1, Math.floor((bh - 18) / 12));
-          for (let r = 0; r < rows; r++) {
-            for (let c = 0; c < cols; c++) {
-              if (rand() > 0.84) {
-                bgCtx.fillStyle = rand() > 0.35
-                  ? `rgba(253, 224, 71, ${winAlpha})`
-                  : `rgba(125, 211, 252, ${winAlpha * 0.85})`;
-                bgCtx.fillRect(bx + 6 + c * 10, by + 10 + r * 12, 4, 5);
-              }
-            }
-          }
-        }
-        bx += bw;
-      }
-    };
-    drawSkylineLayer(0.32, Math.max(38, H * 0.08), Math.max(92, H * 0.16), 0.14);
-    drawSkylineLayer(0.62, Math.max(24, H * 0.05), Math.max(64, H * 0.105), 0.22);
-
-    // 8. Soft edge vignette for high contrast & focus on active play area
+    // 7. Soft edge vignette for high contrast & focus on active play area
+    //    (City skyline is now rendered in two seamless scrolling parallax canvases below)
     const vig = bgCtx.createRadialGradient(cx, cy, minDim * 0.28, cx, cy, Math.max(W, H) * 0.78);
     vig.addColorStop(0, "rgba(0, 0, 0, 0)");
     vig.addColorStop(1, "rgba(2, 6, 18, 0.5)");
     bgCtx.fillStyle = vig;
     bgCtx.fillRect(0, 0, W, H);
+  }
+
+  // Seamless tileable offscreen skyline layers (scrolls smoothly to the RIGHT with parallax!)
+  const skylineFarCanvas = document.createElement("canvas");
+  const skylineNearCanvas = document.createElement("canvas");
+  let skylineTileW = 1024;
+  let skylineTileH = 140;
+  let skylineFarOffset = 0;
+  let skylineNearOffset = 0;
+
+  function renderSkylineTile(targetCanvas, seedVal, baseAlpha, minH, maxH, winAlpha) {
+    targetCanvas.width = Math.max(1, Math.floor(skylineTileW * DPR));
+    targetCanvas.height = Math.max(1, Math.floor(skylineTileH * DPR));
+    const tCtx = targetCanvas.getContext("2d");
+    tCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    tCtx.clearRect(0, 0, skylineTileW, skylineTileH);
+
+    let s = seedVal;
+    const rand = () => {
+      s = (s * 16807) % 2147483647;
+      return (s - 1) / 2147483646;
+    };
+
+    let bx = 0;
+    while (bx < skylineTileW) {
+      const remaining = skylineTileW - bx;
+      const bw = remaining < 62 ? remaining : 30 + Math.floor(rand() * 44);
+      const bh = minH + Math.floor(rand() * (maxH - minH));
+      const by = skylineTileH - bh;
+      const drawW = Math.max(10, bw - 3);
+
+      tCtx.fillStyle = `rgba(4, 10, 24, ${baseAlpha})`;
+      tCtx.fillRect(bx, by, drawW, bh + 2);
+
+      // Occasional rooftop antenna/spire
+      if (rand() > 0.72 && drawW > 20) {
+        tCtx.fillRect(bx + drawW * 0.45, Math.max(0, by - 10), 2, Math.min(10, by));
+      }
+
+      // Subtle warm/cyan lit windows
+      if (winAlpha > 0 && drawW > 26) {
+        const cols = Math.max(1, Math.floor((drawW - 10) / 10));
+        const rows = Math.max(1, Math.floor((bh - 16) / 12));
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            if (rand() > 0.83) {
+              tCtx.fillStyle = rand() > 0.35
+                ? `rgba(253, 224, 71, ${winAlpha})`
+                : `rgba(125, 211, 252, ${winAlpha * 0.85})`;
+              tCtx.fillRect(bx + 5 + c * 10, by + 9 + r * 12, 4, 5);
+            }
+          }
+        }
+      }
+      bx += bw;
+    }
+  }
+
+  function rebuildSkylineCaches() {
+    skylineTileW = Math.max(W, 1024);
+    skylineTileH = Math.max(120, Math.floor(H * 0.19));
+    renderSkylineTile(skylineFarCanvas, 4242, 0.34, Math.max(40, H * 0.08), Math.min(skylineTileH - 12, Math.max(92, H * 0.155)), 0.14);
+    renderSkylineTile(skylineNearCanvas, 9001, 0.66, Math.max(24, H * 0.05), Math.min(skylineTileH - 22, Math.max(66, H * 0.11)), 0.24);
+    skylineFarOffset %= skylineTileW;
+    skylineNearOffset %= skylineTileW;
   }
 
   // Offscreen electric bat sprite caches (eliminates per-frame clip() and shadowBlur)
@@ -2491,11 +2501,127 @@
     }
   }
 
+  const MEGA_SPRITE_SIZE = 136;
+  const MEGA_HALF = MEGA_SPRITE_SIZE / 2;
+  const megaBossSprite = document.createElement("canvas");
+
+  function renderMegaBossSprite() {
+    megaBossSprite.width = Math.ceil(MEGA_SPRITE_SIZE * DPR);
+    megaBossSprite.height = Math.ceil(MEGA_SPRITE_SIZE * DPR);
+    const sCtx = megaBossSprite.getContext("2d");
+    sCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    sCtx.clearRect(0, 0, MEGA_SPRITE_SIZE, MEGA_SPRITE_SIZE);
+    sCtx.translate(MEGA_HALF, MEGA_HALF + 4);
+
+    // Menacing crimson-gold aura baked once into offscreen cache
+    const aura = sCtx.createRadialGradient(0, 0, 12, 0, 0, 56);
+    aura.addColorStop(0, "rgba(239, 68, 68, 0.36)");
+    aura.addColorStop(0.55, "rgba(250, 204, 21, 0.14)");
+    aura.addColorStop(1, "rgba(239, 68, 68, 0)");
+    sCtx.fillStyle = aura;
+    sCtx.beginPath();
+    sCtx.arc(0, 0, 56, 0, Math.PI * 2);
+    sCtx.fill();
+
+    sCtx.scale(2.35, 2.35);
+
+    const drawLeg = (x1, y1, x2, y2, x3, y3) => {
+      sCtx.strokeStyle = "#fde047";
+      sCtx.lineWidth = 1.4;
+      sCtx.beginPath();
+      sCtx.moveTo(x1, y1);
+      sCtx.lineTo(x2, y2);
+      sCtx.lineTo(x3, y3);
+      sCtx.stroke();
+      sCtx.fillStyle = "#450a0a";
+      sCtx.fillRect((x1 + x2) / 2 - 1, (y1 + y2) / 2 - 1, 2, 2);
+      sCtx.fillRect((x2 + x3) / 2 - 1, (y2 + y3) / 2 - 1, 2, 2);
+    };
+    drawLeg(-4, 3, -10, 9, -15, 14);
+    drawLeg(0, 4, -2, 10, -5, 15);
+    drawLeg(4, 3, 8, 9, 12, 14);
+
+    const abdGrad = sCtx.createLinearGradient(0, -5, 0, 8);
+    abdGrad.addColorStop(0, "#ef4444");
+    abdGrad.addColorStop(0.55, "#991b1b");
+    abdGrad.addColorStop(1, "#450a0a");
+    sCtx.fillStyle = abdGrad;
+    sCtx.beginPath();
+    sCtx.ellipse(-7, 2.2, 11, 4.8, 0.2, 0, Math.PI * 2);
+    sCtx.fill();
+
+    // Royal golden-white stripes
+    sCtx.save();
+    sCtx.beginPath();
+    sCtx.ellipse(-7, 2.2, 11, 4.8, 0.2, 0, Math.PI * 2);
+    sCtx.clip();
+    sCtx.fillStyle = "#fef08a";
+    sCtx.fillRect(-14, -4, 2.2, 14);
+    sCtx.fillRect(-9.2, -4, 2.2, 14);
+    sCtx.fillRect(-4.4, -4, 2.2, 14);
+    sCtx.restore();
+
+    // Armored thorax
+    sCtx.fillStyle = "#7f1d1d";
+    sCtx.strokeStyle = "#facc15";
+    sCtx.lineWidth = 0.7;
+    sCtx.beginPath();
+    sCtx.ellipse(2.5, -1.6, 6.2, 5.2, -0.18, 0, Math.PI * 2);
+    sCtx.fill();
+    sCtx.stroke();
+
+    // Head
+    sCtx.fillStyle = "#1c0a0a";
+    sCtx.beginPath();
+    sCtx.arc(8.5, -1, 4.3, 0, Math.PI * 2);
+    sCtx.fill();
+
+    // Fiery glowing eyes
+    sCtx.fillStyle = "#facc15";
+    sCtx.beginPath();
+    sCtx.arc(9.8, -1.8, 1.9, 0, Math.PI * 2);
+    sCtx.fill();
+    sCtx.fillStyle = "#ffffff";
+    sCtx.beginPath();
+    sCtx.arc(10.4, -2.4, 0.65, 0, Math.PI * 2);
+    sCtx.fill();
+
+    // Needle proboscis
+    sCtx.strokeStyle = "#fde047";
+    sCtx.lineWidth = 1.7;
+    sCtx.beginPath();
+    sCtx.moveTo(12, 0);
+    sCtx.lineTo(21, 2.4);
+    sCtx.stroke();
+
+    // Ornate Mega Boss Royal Crown with crimson jewel
+    sCtx.fillStyle = "#facc15";
+    sCtx.strokeStyle = "#92400e";
+    sCtx.lineWidth = 0.7;
+    sCtx.beginPath();
+    sCtx.moveTo(3.8, -5.6);
+    sCtx.lineTo(4.6, -11.5);
+    sCtx.lineTo(7.2, -8.2);
+    sCtx.lineTo(8.7, -13.2);
+    sCtx.lineTo(10.4, -8.2);
+    sCtx.lineTo(12.8, -11.2);
+    sCtx.lineTo(12.2, -5.4);
+    sCtx.closePath();
+    sCtx.fill();
+    sCtx.stroke();
+
+    sCtx.fillStyle = "#ef4444";
+    sCtx.beginPath();
+    sCtx.arc(8.7, -9.2, 1.15, 0, Math.PI * 2);
+    sCtx.fill();
+  }
+
   function rebuildInsectSprites() {
     renderInsectSprite(insectSprites.bee, "bee");
     renderInsectSprite(insectSprites.culex, "culex");
     renderInsectSprite(insectSprites.aedes, "aedes");
     renderInsectSprite(insectSprites.boss, "boss");
+    renderMegaBossSprite();
   }
 
   function resizeCanvas() {
@@ -2507,6 +2633,7 @@
     canvas.height = Math.max(1, Math.floor(H * DPR));
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     rebuildBackgroundCache();
+    rebuildSkylineCaches();
     rebuildBatSprites();
     rebuildInsectSprites();
     needsStaticRender = true;
@@ -2556,10 +2683,70 @@
 
   let spawnTimer = 0;
   let secondTimer = 0;
+  let megaBossSpawned = false;
+  let megaBoss = null;
+  const MEGA_BOSS_TRIGGER_SEC = 90; // Spawns with 1:30 left on the 10-min timer!
 
-  // Gradual smooth difficulty progression over the 10-minute round
+  function spawnMegaBossWithBees() {
+    if (megaBossSpawned) return;
+    megaBossSpawned = true;
+    const startX = W * 0.5;
+    const startY = Math.max(150, H * 0.36);
+    const boss = {
+      type: "megaboss",
+      x: startX,
+      y: startY,
+      baseVx: 68,
+      baseVy: 34,
+      vx: 68,
+      vy: 34,
+      radius: 38,
+      hp: 8,
+      maxHp: 8,
+      wingPhase: 0,
+      baseWobbleFreq: 1.6,
+      wobbleFreq: 1.6,
+      wobbleAmp: 20,
+      age: 0,
+      hitCooldown: 0,
+      patrolPhase: 0
+    };
+    megaBoss = boss;
+    insects.push(boss);
+
+    // 7 orbiting Honeybee bodyguards circling tightly around the Mega Boss!
+    const guardCount = 7;
+    for (let g = 0; g < guardCount; g++) {
+      const angle = (g / guardCount) * Math.PI * 2;
+      const orbitR = 80 + (g % 2) * 14;
+      insects.push({
+        type: "guardbee",
+        x: startX + Math.cos(angle) * orbitR,
+        y: startY + Math.sin(angle) * orbitR,
+        vx: 1,
+        vy: 0,
+        radius: 15,
+        hp: 1,
+        wingPhase: Math.random() * Math.PI * 2,
+        age: 0,
+        hitCooldown: 0.4,
+        orbitAngle: angle,
+        orbitRadius: orbitR,
+        orbitSpeed: 1.65,
+        scattering: false
+      });
+    }
+
+    showScienceToast("<strong>⚠️ MEGA BOSS INCOMING!</strong> Dodge the orbiting honeybees &amp; zap the Boss (+300 pts)!");
+    addParticles(startX, startY, "#facc15", 28);
+    addFloatingText(startX, startY - 56, "MEGA BOSS!", "#fde047");
+  }
+
+  // Noticeable continuous speed ramp across the 10-minute round
+  // Starts fast enough to feel lively early (1.00x -> ~1.60x at 1m -> ~2.15x at 2.5m -> ~3.35x max)
   function getDifficultyProgress() {
-    return Math.max(0, Math.min(1, (GAME_DURATION_SEC - timeLeft) / GAME_DURATION_SEC));
+    const elapsed = Math.max(0, GAME_DURATION_SEC - timeLeft);
+    return Math.max(0, Math.min(1, elapsed / GAME_DURATION_SEC));
   }
 
   function formatTime(sec) {
@@ -2570,17 +2757,20 @@
   }
 
   function getSpeedMultiplier(progress) {
-    // Smooth curve: 1.00x at 60s -> ~1.22x at 45s -> ~1.54x at 30s -> ~1.97x at 15s -> 2.50x at 0s
-    return 1 + progress * 0.65 + progress * progress * 0.85;
+    const elapsed = progress * GAME_DURATION_SEC;
+    // Fast early ramp + steady long-game acceleration capped safely at 3.40x
+    const boost = 1 + Math.log1p(elapsed / 28) * 0.76 + progress * 0.45;
+    return Math.min(3.4, boost);
   }
 
   function getWobbleMultiplier(progress) {
-    return 1 + progress * 0.45;
+    return 1 + Math.min(0.85, Math.sqrt(progress) * 0.75);
   }
 
   function getSpawnInterval(progress) {
-    // Smoothly tightens from 1.18s -> 0.36s
-    return Math.max(0.36, 1.18 - progress * 0.62 - progress * progress * 0.22);
+    const elapsed = progress * GAME_DURATION_SEC;
+    // Smoothly tightens from 1.15s -> ~0.72s at 1m -> ~0.34s late game
+    return Math.max(0.32, 1.15 / (1 + Math.log1p(elapsed / 40) * 0.72));
   }
 
   function spawnInsect() {
@@ -2775,6 +2965,8 @@
     clearPools();
     spawnTimer = 0.2;
     secondTimer = 0;
+    megaBossSpawned = false;
+    megaBoss = null;
     lastSavedEntryId = null;
 
     bat.x = W / 2;
@@ -2798,13 +2990,25 @@
   document.getElementById("start-btn").addEventListener("click", startGame);
   document.getElementById("restart-btn").addEventListener("click", startGame);
 
+  function updateBatteryHUD() {
+    const pct = Math.max(0, Math.min(100, Math.round(battery)));
+    battFillEl.style.width = `${Math.max(0, battery)}%`;
+    const color = battery > 40 ? "#22c55e" : battery > 20 ? "#facc15" : "#ef4444";
+    battFillEl.style.backgroundColor = color;
+    if (battPctEl) {
+      battPctEl.textContent = `${pct}%`;
+      battPctEl.style.color = battery > 40 ? "#4ade80" : battery > 20 ? "#fde047" : "#fca5a5";
+    }
+    if (battWrapEl) {
+      battWrapEl.classList.toggle("low", battery <= 25);
+    }
+  }
+
   function updateHUD() {
     hudScoreEl.textContent = score;
     hudTimeEl.textContent = formatTime(timeLeft);
     hudLivesEl.textContent = "❤️".repeat(Math.max(0, lives)) + "🖤".repeat(Math.max(0, 3 - lives));
-
-    battFillEl.style.width = `${Math.max(0, battery)}%`;
-    battFillEl.style.backgroundColor = battery > 40 ? "#22c55e" : battery > 18 ? "#facc15" : "#ef4444";
+    updateBatteryHUD();
   }
 
   async function endGame(reason = "Time's Up!") {
@@ -3049,13 +3253,20 @@
     bat.angle = Math.max(-0.65, Math.min(0.65, vx * 0.025 - 0.15));
 
     const wantsZap = manualZapHeld || (autoZap && pointerDown);
-    if (wantsZap && battery > 2) {
+    if (wantsZap && battery > 0) {
       bat.active = true;
-      battery = Math.max(0, battery - dt * (autoZap && !manualZapHeld ? 14 : 22));
+      battery = Math.max(0, battery - dt * (autoZap && !manualZapHeld ? 24 : 34));
+      if (battery <= 0) {
+        bat.active = false;
+        updateHUD();
+        endGame("Bat Battery Drained! 🔋");
+        return;
+      }
     } else {
       bat.active = false;
-      battery = Math.min(100, battery + dt * 28);
+      battery = Math.min(100, battery + dt * 12);
     }
+    updateBatteryHUD();
 
     if (comboTimer > 0) {
       comboTimer -= dt;
@@ -3065,6 +3276,15 @@
     const progress = getDifficultyProgress();
     const currentSpeedBoost = getSpeedMultiplier(progress);
     const currentWobbleBoost = getWobbleMultiplier(progress);
+
+    // Scroll city skyline smoothly to the RIGHT (+x), accelerating with game speed!
+    skylineFarOffset = (skylineFarOffset + 24 * currentSpeedBoost * dt) % skylineTileW;
+    skylineNearOffset = (skylineNearOffset + 54 * currentSpeedBoost * dt) % skylineTileW;
+
+    // Trigger Final Mega Boss with orbiting Honeybee guards toward the end of the game!
+    if (!megaBossSpawned && timeLeft <= MEGA_BOSS_TRIGGER_SEC) {
+      spawnMegaBossWithBees();
+    }
 
     spawnTimer -= dt;
     if (spawnTimer <= 0) {
@@ -3081,49 +3301,121 @@
       ins.wingPhase += dt * (36 + progress * 14);
       if (ins.hitCooldown > 0) ins.hitCooldown -= dt;
 
-      // Smoothly scale velocity of existing insects as difficulty rises
-      ins.vx = ins.baseVx * currentSpeedBoost;
-      ins.vy = ins.baseVy * currentSpeedBoost;
-      ins.wobbleFreq = ins.baseWobbleFreq * currentWobbleBoost;
-
-      const perpX = -ins.vy;
-      const perpY = ins.vx;
-      const len = Math.hypot(perpX, perpY) || 1;
-      const wobble = Math.sin(ins.age * ins.wobbleFreq) * ins.wobbleAmp;
-
-      ins.x += (ins.vx + (perpX / len) * wobble) * dt;
-      ins.y += (ins.vy + (perpY / len) * wobble) * dt;
-
-      if (ins.age > 2.5 && (ins.x < -70 || ins.x > W + 70 || ins.y < -70 || ins.y > H + 70)) {
-        if (ins.type === "aedes" || ins.type === "boss") {
-          lives--;
-          updateHUD();
-          addFloatingText(Math.max(40, Math.min(W - 40, ins.x)), Math.max(60, Math.min(H - 40, ins.y)), "Dengue Escaped! -1❤️", "#f87171");
-          if (lives <= 0) {
-            endGame("Out of Lives!");
-            return;
+      if (ins.type === "megaboss") {
+        // Patrol smoothly inside the arena so player can fight it until KO or timeout
+        ins.patrolPhase += dt * (0.65 + progress * 0.35);
+        ins.x += ins.vx * dt;
+        ins.y += Math.sin(ins.patrolPhase * 2.1) * 62 * dt;
+        const padX = Math.min(125, W * 0.16);
+        const minY = Math.max(130, H * 0.2);
+        const maxY = Math.max(minY + 60, H - 150);
+        if (ins.x < padX) { ins.x = padX; ins.vx = Math.abs(ins.baseVx) * (1.05 + progress * 0.5); }
+        if (ins.x > W - padX) { ins.x = W - padX; ins.vx = -Math.abs(ins.baseVx) * (1.05 + progress * 0.5); }
+        if (ins.y < minY) ins.y = minY;
+        if (ins.y > maxY) ins.y = maxY;
+      } else if (ins.type === "guardbee") {
+        if (ins.scattering || !megaBoss) {
+          // After Mega Boss is defeated, bees scatter harmlessly off-screen!
+          ins.scattering = true;
+          ins.x += ins.vx * dt;
+          ins.y += ins.vy * dt;
+          if (ins.x < -80 || ins.x > W + 80 || ins.y < -80 || ins.y > H + 80) {
+            insects.splice(i, 1);
           }
+          continue;
         }
-        insects.splice(i, 1);
-        continue;
+        ins.orbitAngle += ins.orbitSpeed * dt;
+        const breathR = ins.orbitRadius + Math.sin(ins.age * 2.4 + ins.orbitAngle) * 10;
+        const prevX = ins.x;
+        ins.x = megaBoss.x + Math.cos(ins.orbitAngle) * breathR;
+        ins.y = megaBoss.y + Math.sin(ins.orbitAngle) * (breathR * 0.82);
+        ins.vx = ins.x - prevX >= 0 ? 1 : -1;
+      } else {
+        // Smoothly scale velocity of existing insects as difficulty rises
+        ins.vx = ins.baseVx * currentSpeedBoost;
+        ins.vy = ins.baseVy * currentSpeedBoost;
+        ins.wobbleFreq = ins.baseWobbleFreq * currentWobbleBoost;
+
+        const perpX = -ins.vy;
+        const perpY = ins.vx;
+        const len = Math.hypot(perpX, perpY) || 1;
+        const wobble = Math.sin(ins.age * ins.wobbleFreq) * ins.wobbleAmp;
+
+        ins.x += (ins.vx + (perpX / len) * wobble) * dt;
+        ins.y += (ins.vy + (perpY / len) * wobble) * dt;
+
+        if (ins.age > 2.5 && (ins.x < -70 || ins.x > W + 70 || ins.y < -70 || ins.y > H + 70)) {
+          if (ins.type === "aedes" || ins.type === "boss") {
+            lives--;
+            updateHUD();
+            addFloatingText(Math.max(40, Math.min(W - 40, ins.x)), Math.max(60, Math.min(H - 40, ins.y)), "Dengue Escaped! -1❤️", "#f87171");
+            if (lives <= 0) {
+              endGame("Out of Lives!");
+              return;
+            }
+          }
+          insects.splice(i, 1);
+          continue;
+        }
       }
 
       if (bat.active && ins.hitCooldown <= 0) {
         const dx = (ins.x - bat.x) / (bat.rx + ins.radius * 0.65);
         const dy = (ins.y - bat.y) / (bat.ry + ins.radius * 0.65);
         if (dx * dx + dy * dy <= 1.0) {
-          if (ins.type === "bee") {
+          if (ins.type === "bee" || (ins.type === "guardbee" && !ins.scattering)) {
             playPenaltySound();
             score = Math.max(0, score - 15);
             lives--;
             combo = 0;
             addParticles(ins.x, ins.y, "#facc15", 16);
             addFloatingText(ins.x, ins.y - 12, "-15 Bee! -1❤️", "#fbbf24");
-            insects.splice(i, 1);
+            if (ins.type === "bee") {
+              insects.splice(i, 1);
+            } else {
+              // Guard bee bounces back into orbit after stinging instead of disappearing completely
+              ins.hitCooldown = 0.85;
+            }
             updateHUD();
             if (lives <= 0) {
               endGame("Protect the Pollinators!");
               return;
+            }
+            continue;
+          }
+
+          if (ins.type === "megaboss") {
+            ins.hp--;
+            ins.hitCooldown = 0.48;
+            if (ins.hp <= 0) {
+              playZapSound(true);
+              combo++;
+              comboTimer = 2.5;
+              if (combo > maxCombo) maxCombo = combo;
+              const bonus = combo >= 3 ? Math.min(25, combo * 3) : 0;
+              const gained = 300 + bonus;
+              score += gained;
+              zappedCount++;
+              addParticles(ins.x, ins.y, "#facc15", 42);
+              addParticles(ins.x, ins.y, "#ef4444", 26);
+              addFloatingText(ins.x, ins.y - 24, `MEGA BOSS KO! +${gained}`, "#fde047");
+              showScienceToast("<strong>Victory!</strong> You defeated the Mega Boss! Guard bees are flying away!");
+              // Scatter remaining guard bees harmlessly outward
+              for (const other of insects) {
+                if (other.type === "guardbee") {
+                  const ang = Math.atan2(other.y - ins.y, other.x - ins.x);
+                  other.scattering = true;
+                  other.vx = Math.cos(ang) * 240;
+                  other.vy = Math.sin(ang) * 240;
+                }
+              }
+              megaBoss = null;
+              insects.splice(i, 1);
+              updateHUD();
+            } else {
+              playZapSound(true);
+              addParticles(ins.x, ins.y, "#fb923c", 16);
+              addFloatingText(ins.x, ins.y - 22, `BOSS HIT! (${ins.hp}/${ins.maxHp})`, "#fb923c");
             }
             continue;
           }
@@ -3182,17 +3474,64 @@
 
   function drawBackground() {
     ctx.drawImage(bgCanvas, 0, 0, W, H);
+    const sy = H - skylineTileH;
+    // Far layer scrolling to the RIGHT (+x)
+    const fx = skylineFarOffset;
+    ctx.drawImage(skylineFarCanvas, fx - skylineTileW, sy, skylineTileW, skylineTileH);
+    ctx.drawImage(skylineFarCanvas, fx, sy, skylineTileW, skylineTileH);
+    // Near layer scrolling to the RIGHT (+x, faster parallax!)
+    const nx = skylineNearOffset;
+    ctx.drawImage(skylineNearCanvas, nx - skylineTileW, sy, skylineTileW, skylineTileH);
+    ctx.drawImage(skylineNearCanvas, nx, sy, skylineTileW, skylineTileH);
   }
 
   function drawInsect(ins) {
     ctx.save();
     ctx.translate(ins.x, ins.y);
-    if (ins.vx < 0) ctx.scale(-1, 1);
+    const flipped = ins.vx < 0;
+    if (flipped) ctx.scale(-1, 1);
 
     const wingFlap = Math.sin(ins.wingPhase) * 0.55;
 
+    if (ins.type === "megaboss") {
+      // Rear & front huge wings + pre-rendered Mega Boss sprite
+      ctx.fillStyle = "rgba(254, 202, 202, 0.35)";
+      ctx.beginPath();
+      ctx.ellipse(-14, -18, 28, 9.5, -0.68 + wingFlap * 0.78, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.drawImage(megaBossSprite, -MEGA_HALF, -MEGA_HALF, MEGA_SPRITE_SIZE, MEGA_SPRITE_SIZE);
+
+      ctx.fillStyle = "rgba(254, 226, 226, 0.54)";
+      ctx.beginPath();
+      ctx.ellipse(-4, -23, 33, 10.5, -0.3 + wingFlap * 0.85, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Un-flip before drawing crisp upright HP bar above Mega Boss
+      if (flipped) ctx.scale(-1, 1);
+      const barW = 76;
+      const barH = 7;
+      const ratio = Math.max(0, ins.hp / (ins.maxHp || 8));
+      ctx.fillStyle = "rgba(2, 6, 23, 0.85)";
+      drawRoundedRectPath(ctx, -barW / 2 - 1, -56, barW + 2, barH + 2, 4);
+      ctx.fill();
+      ctx.fillStyle = ratio > 0.5 ? "#ef4444" : ratio > 0.25 ? "#f59e0b" : "#fde047";
+      if (ratio > 0) {
+        drawRoundedRectPath(ctx, -barW / 2, -55, barW * ratio, barH, 3);
+        ctx.fill();
+      }
+      ctx.fillStyle = "#fef08a";
+      ctx.font = "900 10px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`MEGA BOSS  ${ins.hp}/${ins.maxHp || 8}`, 0, -61);
+      ctx.restore();
+      return;
+    }
+
+    const isBeeLike = ins.type === "bee" || ins.type === "guardbee";
+
     // 1. Rear flapping wing (cheap single ellipse, zero gradients/clip)
-    if (ins.type === "bee") {
+    if (isBeeLike) {
       ctx.fillStyle = "rgba(224, 242, 254, 0.58)";
       ctx.beginPath();
       ctx.ellipse(-6, -11, 9, 4.5, -0.78 + wingFlap * 0.85, 0, Math.PI * 2);
@@ -3206,11 +3545,11 @@
     }
 
     // 2. Blit pre-rendered offscreen insect sprite (ZERO per-frame gradients or clip!)
-    const sprite = insectSprites[ins.type] || insectSprites.culex;
+    const sprite = isBeeLike ? insectSprites.bee : (insectSprites[ins.type] || insectSprites.culex);
     ctx.drawImage(sprite, -INSECT_HALF, -INSECT_HALF, INSECT_SPRITE_SIZE, INSECT_SPRITE_SIZE);
 
     // 3. Front glossy flapping wing (+ Queen HP pips when boss)
-    if (ins.type === "bee") {
+    if (isBeeLike) {
       ctx.fillStyle = "rgba(255, 255, 255, 0.82)";
       ctx.beginPath();
       ctx.ellipse(-1.5, -10.5, 10.5, 5.2, -0.38 + wingFlap, 0, Math.PI * 2);

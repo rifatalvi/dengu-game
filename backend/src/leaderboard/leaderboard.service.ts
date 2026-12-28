@@ -154,8 +154,8 @@ export class LeaderboardService implements OnModuleInit {
     if (dto.score > 0 && dto.zapped === 0) {
       throw new BadRequestException('Inconsistent score payload');
     }
-    // Max possible points per zap: 50 (boss) + 25 (max combo bonus) = 75
-    if (dto.score > dto.zapped * 75 + 25) {
+    // Max possible points per zap: 50 (boss) + 25 (max combo bonus) = 75, plus +300 Mega Boss KO bonus
+    if (dto.score > dto.zapped * 75 + 400) {
       throw new BadRequestException('Score does not match zapped mosquito count');
     }
 
