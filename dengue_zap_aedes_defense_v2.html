@@ -278,6 +278,24 @@
       }
     }
 
+    /* Mobile GPU smoothness: skip expensive backdrop blur over live canvas */
+    @media (pointer: coarse) {
+      .hud-capsule,
+      .champ-pill {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        background: rgba(7, 17, 38, 0.94);
+      }
+      .champ-pill {
+        background: rgba(68, 48, 8, 0.92);
+      }
+      .overlay-modal {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        background: rgba(6, 13, 28, 0.92);
+      }
+    }
+
     /* Full-Screen Game Canvas */
     #gameCanvas {
       display: block;
@@ -1909,9 +1927,11 @@
     }, 2400);
   }
 
-  // Canvas & Game State (with Offscreen Caching + Object Pooling)
+  // Canvas & Game State (with Offscreen Caching + Object Pooling + Low-Latency Hint)
   const canvas = document.getElementById("gameCanvas");
-  const ctx = canvas.getContext("2d", { alpha: false });
+  const ctx = canvas.getContext("2d", { alpha: false, desynchronized: true }) || canvas.getContext("2d", { alpha: false });
+  const isTouchDevice = Boolean(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+  const MAX_ACTIVE_INSECTS = 26;
 
   // Cached DOM element refs (avoid repeated lookups during gameplay)
   const hudScoreEl = document.getElementById("hud-score");
@@ -2291,8 +2311,196 @@
     renderBatSprite(batActiveCanvas, true);
   }
 
+  // Offscreen insect body sprite caches (eliminates per-frame gradients & ctx.clip() on phones!)
+  const INSECT_SPRITE_SIZE = 76;
+  const INSECT_HALF = INSECT_SPRITE_SIZE / 2;
+  const insectSprites = {
+    bee: document.createElement("canvas"),
+    culex: document.createElement("canvas"),
+    aedes: document.createElement("canvas"),
+    boss: document.createElement("canvas"),
+  };
+
+  function renderInsectSprite(targetCanvas, type) {
+    targetCanvas.width = Math.ceil(INSECT_SPRITE_SIZE * DPR);
+    targetCanvas.height = Math.ceil(INSECT_SPRITE_SIZE * DPR);
+    const sCtx = targetCanvas.getContext("2d");
+    sCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    sCtx.clearRect(0, 0, INSECT_SPRITE_SIZE, INSECT_SPRITE_SIZE);
+    sCtx.translate(INSECT_HALF, INSECT_HALF);
+
+    if (type === "bee") {
+      const halo = sCtx.createRadialGradient(0, 0, 4, 0, 0, 25);
+      halo.addColorStop(0, "rgba(250, 204, 21, 0.24)");
+      halo.addColorStop(1, "rgba(74, 222, 128, 0)");
+      sCtx.fillStyle = halo;
+      sCtx.beginPath();
+      sCtx.arc(0, 0, 25, 0, Math.PI * 2);
+      sCtx.fill();
+
+      sCtx.fillStyle = "#1e293b";
+      sCtx.beginPath();
+      sCtx.moveTo(-13, 0);
+      sCtx.lineTo(-18, 1.5);
+      sCtx.lineTo(-12.5, 4);
+      sCtx.closePath();
+      sCtx.fill();
+
+      const beeGrad = sCtx.createLinearGradient(0, -10, 0, 10);
+      beeGrad.addColorStop(0, "#fef08a");
+      beeGrad.addColorStop(0.55, "#facc15");
+      beeGrad.addColorStop(1, "#d97706");
+      sCtx.fillStyle = beeGrad;
+      sCtx.beginPath();
+      sCtx.ellipse(-1, 0.5, 13.5, 9, 0, 0, Math.PI * 2);
+      sCtx.fill();
+
+      sCtx.save();
+      sCtx.beginPath();
+      sCtx.ellipse(-1, 0.5, 13.5, 9, 0, 0, Math.PI * 2);
+      sCtx.clip();
+      sCtx.fillStyle = "#1e293b";
+      sCtx.fillRect(-10, -10, 3.8, 22);
+      sCtx.fillRect(-2.5, -10, 4, 22);
+      sCtx.restore();
+
+      sCtx.fillStyle = "#b45309";
+      sCtx.beginPath();
+      sCtx.arc(8.5, -0.5, 6.2, 0, Math.PI * 2);
+      sCtx.fill();
+
+      sCtx.fillStyle = "#0f172a";
+      sCtx.beginPath();
+      sCtx.arc(10.5, -2, 2.3, 0, Math.PI * 2);
+      sCtx.fill();
+      sCtx.fillStyle = "#ffffff";
+      sCtx.beginPath();
+      sCtx.arc(11.3, -2.8, 0.85, 0, Math.PI * 2);
+      sCtx.fill();
+
+      sCtx.strokeStyle = "#fde68a";
+      sCtx.lineWidth = 1.2;
+      sCtx.beginPath();
+      sCtx.moveTo(11, -5.5); sCtx.quadraticCurveTo(15, -11, 18, -9.5);
+      sCtx.moveTo(9, -6); sCtx.quadraticCurveTo(12, -12, 15, -12);
+      sCtx.stroke();
+
+      sCtx.strokeStyle = "#1e293b";
+      sCtx.lineWidth = 1.4;
+      sCtx.beginPath();
+      sCtx.moveTo(-4, 8); sCtx.lineTo(-6, 12);
+      sCtx.moveTo(1, 8.5); sCtx.lineTo(1, 12.5);
+      sCtx.moveTo(6, 7.5); sCtx.lineTo(8, 11.5);
+      sCtx.stroke();
+      return;
+    }
+
+    const isBoss = type === "boss";
+    const isAedes = type === "aedes";
+    const scale = isBoss ? 1.52 : isAedes ? 1.18 : 1.06;
+    sCtx.scale(scale, scale);
+
+    const drawLeg = (x1, y1, x2, y2, x3, y3) => {
+      sCtx.strokeStyle = isBoss ? "#fda4af" : isAedes ? "#f8fafc" : "#94a3b8";
+      sCtx.lineWidth = 1.35;
+      sCtx.beginPath();
+      sCtx.moveTo(x1, y1);
+      sCtx.lineTo(x2, y2);
+      sCtx.lineTo(x3, y3);
+      sCtx.stroke();
+      if (isAedes || isBoss) {
+        sCtx.fillStyle = "#0f172a";
+        sCtx.fillRect((x1 + x2) / 2 - 1, (y1 + y2) / 2 - 1, 2, 2);
+        sCtx.fillRect((x2 + x3) / 2 - 1, (y2 + y3) / 2 - 1, 2, 2);
+      }
+    };
+    drawLeg(-4, 3, -9, 9, -14, 15);
+    drawLeg(0, 4, -2, 10, -5, 16);
+    drawLeg(4, 3, 8, 9, 12, 14);
+
+    const abdColor = isBoss ? "#dc2626" : isAedes ? "#0f172a" : "#475569";
+    const abdHighlight = isBoss ? "#f87171" : isAedes ? "#334155" : "#64748b";
+    const abdGrad = sCtx.createLinearGradient(0, -4, 0, 7);
+    abdGrad.addColorStop(0, abdHighlight);
+    abdGrad.addColorStop(1, abdColor);
+    sCtx.fillStyle = abdGrad;
+    sCtx.beginPath();
+    sCtx.ellipse(-7, 2.2, 10.5, 4.3, 0.22, 0, Math.PI * 2);
+    sCtx.fill();
+
+    if (isAedes || isBoss) {
+      sCtx.save();
+      sCtx.beginPath();
+      sCtx.ellipse(-7, 2.2, 10.5, 4.3, 0.22, 0, Math.PI * 2);
+      sCtx.clip();
+      sCtx.fillStyle = isBoss ? "#fef08a" : "#ffffff";
+      sCtx.fillRect(-13.5, -4, 2.1, 13);
+      sCtx.fillRect(-9, -4, 2.2, 13);
+      sCtx.fillRect(-4.5, -4, 2.1, 13);
+      sCtx.restore();
+    }
+
+    sCtx.fillStyle = isBoss ? "#991b1b" : isAedes ? "#1e293b" : "#334155";
+    sCtx.beginPath();
+    sCtx.ellipse(2.5, -1.5, 5.8, 4.8, -0.18, 0, Math.PI * 2);
+    sCtx.fill();
+
+    sCtx.fillStyle = "#0f172a";
+    sCtx.beginPath();
+    sCtx.arc(8.5, -1, 4, 0, Math.PI * 2);
+    sCtx.fill();
+
+    sCtx.fillStyle = isBoss ? "#fde047" : isAedes ? "#ef4444" : "#38bdf8";
+    sCtx.beginPath();
+    sCtx.arc(9.8, -1.8, 1.75, 0, Math.PI * 2);
+    sCtx.fill();
+    sCtx.fillStyle = "rgba(255,255,255,0.75)";
+    sCtx.beginPath();
+    sCtx.arc(10.3, -2.4, 0.6, 0, Math.PI * 2);
+    sCtx.fill();
+
+    sCtx.strokeStyle = isBoss ? "#fde047" : "#cbd5e1";
+    sCtx.lineWidth = 0.9;
+    sCtx.beginPath();
+    sCtx.moveTo(10, -4.5); sCtx.lineTo(14.5, -9);
+    sCtx.moveTo(8.5, -4.8); sCtx.lineTo(12, -9.8);
+    sCtx.stroke();
+
+    sCtx.strokeStyle = isBoss ? "#fef08a" : "#f87171";
+    sCtx.lineWidth = 1.6;
+    sCtx.beginPath();
+    sCtx.moveTo(12, 0);
+    sCtx.lineTo(20.5, 2.5);
+    sCtx.stroke();
+
+    if (isBoss) {
+      sCtx.fillStyle = "#facc15";
+      sCtx.strokeStyle = "#92400e";
+      sCtx.lineWidth = 0.7;
+      sCtx.beginPath();
+      sCtx.moveTo(4.5, -5.5);
+      sCtx.lineTo(5.2, -10.5);
+      sCtx.lineTo(7.4, -7.8);
+      sCtx.lineTo(8.6, -11.5);
+      sCtx.lineTo(10.2, -7.8);
+      sCtx.lineTo(12.2, -10.2);
+      sCtx.lineTo(11.8, -5.2);
+      sCtx.closePath();
+      sCtx.fill();
+      sCtx.stroke();
+    }
+  }
+
+  function rebuildInsectSprites() {
+    renderInsectSprite(insectSprites.bee, "bee");
+    renderInsectSprite(insectSprites.culex, "culex");
+    renderInsectSprite(insectSprites.aedes, "aedes");
+    renderInsectSprite(insectSprites.boss, "boss");
+  }
+
   function resizeCanvas() {
-    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    // Adaptive DPR: cap at 1.5 on phones/touch devices for smooth 60 FPS
+    DPR = Math.min(window.devicePixelRatio || 1, isTouchDevice ? 1.5 : 2);
     W = window.innerWidth;
     H = window.innerHeight;
     canvas.width = Math.max(1, Math.floor(W * DPR));
@@ -2300,6 +2508,7 @@
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     rebuildBackgroundCache();
     rebuildBatSprites();
+    rebuildInsectSprites();
     needsStaticRender = true;
   }
   window.addEventListener("resize", resizeCanvas);
@@ -2859,7 +3068,9 @@
 
     spawnTimer -= dt;
     if (spawnTimer <= 0) {
-      spawnInsect();
+      if (insects.length < MAX_ACTIVE_INSECTS) {
+        spawnInsect();
+      }
       const baseInterval = getSpawnInterval(progress);
       spawnTimer = baseInterval * (0.82 + Math.random() * 0.36);
     }
@@ -2976,228 +3187,49 @@
   function drawInsect(ins) {
     ctx.save();
     ctx.translate(ins.x, ins.y);
-    const dir = ins.vx >= 0 ? 1 : -1;
-    ctx.scale(dir, 1);
+    if (ins.vx < 0) ctx.scale(-1, 1);
 
     const wingFlap = Math.sin(ins.wingPhase) * 0.55;
 
+    // 1. Rear flapping wing (cheap single ellipse, zero gradients/clip)
     if (ins.type === "bee") {
-      // Soft friendly warm aura so players instantly recognize the pollinator
-      const halo = ctx.createRadialGradient(0, 0, 4, 0, 0, 25);
-      halo.addColorStop(0, "rgba(250, 204, 21, 0.24)");
-      halo.addColorStop(1, "rgba(74, 222, 128, 0)");
-      ctx.fillStyle = halo;
-      ctx.beginPath();
-      ctx.arc(0, 0, 25, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Rear translucent wing
       ctx.fillStyle = "rgba(224, 242, 254, 0.58)";
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.7)";
-      ctx.lineWidth = 0.9;
       ctx.beginPath();
       ctx.ellipse(-6, -11, 9, 4.5, -0.78 + wingFlap * 0.85, 0, Math.PI * 2);
       ctx.fill();
-      ctx.stroke();
-
-      // Tiny stinger tail
-      ctx.fillStyle = "#1e293b";
+    } else {
+      const s = ins.type === "boss" ? 1.52 : ins.type === "aedes" ? 1.18 : 1.06;
+      ctx.fillStyle = ins.type === "boss" ? "rgba(254, 202, 202, 0.38)" : "rgba(186, 230, 253, 0.34)";
       ctx.beginPath();
-      ctx.moveTo(-13, 0);
-      ctx.lineTo(-18, 1.5);
-      ctx.lineTo(-12.5, 4);
-      ctx.closePath();
+      ctx.ellipse(-6 * s, -8.5 * s, 11 * s, 3.8 * s, -0.7 + wingFlap * 0.85, 0, Math.PI * 2);
       ctx.fill();
+    }
 
-      // Cute plump golden body
-      const beeGrad = ctx.createLinearGradient(0, -10, 0, 10);
-      beeGrad.addColorStop(0, "#fef08a");
-      beeGrad.addColorStop(0.55, "#facc15");
-      beeGrad.addColorStop(1, "#d97706");
-      ctx.fillStyle = beeGrad;
-      ctx.beginPath();
-      ctx.ellipse(-1, 0.5, 13.5, 9, 0, 0, Math.PI * 2);
-      ctx.fill();
+    // 2. Blit pre-rendered offscreen insect sprite (ZERO per-frame gradients or clip!)
+    const sprite = insectSprites[ins.type] || insectSprites.culex;
+    ctx.drawImage(sprite, -INSECT_HALF, -INSECT_HALF, INSECT_SPRITE_SIZE, INSECT_SPRITE_SIZE);
 
-      // Smooth clipped dark stripes
-      ctx.save();
-      ctx.beginPath();
-      ctx.ellipse(-1, 0.5, 13.5, 9, 0, 0, Math.PI * 2);
-      ctx.clip();
-      ctx.fillStyle = "#1e293b";
-      ctx.fillRect(-10, -10, 3.8, 22);
-      ctx.fillRect(-2.5, -10, 4, 22);
-      ctx.restore();
-
-      // Fluffy amber collar + head
-      ctx.fillStyle = "#b45309";
-      ctx.beginPath();
-      ctx.arc(8.5, -0.5, 6.2, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Cute shiny eye with white highlight
-      ctx.fillStyle = "#0f172a";
-      ctx.beginPath();
-      ctx.arc(10.5, -2, 2.3, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      ctx.arc(11.3, -2.8, 0.85, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Curved friendly antennae
-      ctx.strokeStyle = "#fde68a";
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(11, -5.5); ctx.quadraticCurveTo(15, -11, 18, -9.5);
-      ctx.moveTo(9, -6); ctx.quadraticCurveTo(12, -12, 15, -12);
-      ctx.stroke();
-
-      // Front glossy wing
+    // 3. Front glossy flapping wing (+ Queen HP pips when boss)
+    if (ins.type === "bee") {
       ctx.fillStyle = "rgba(255, 255, 255, 0.82)";
-      ctx.strokeStyle = "rgba(186, 230, 253, 0.9)";
-      ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.ellipse(-1.5, -10.5, 10.5, 5.2, -0.38 + wingFlap, 0, Math.PI * 2);
       ctx.fill();
-      ctx.stroke();
-
-      // Tiny feet
-      ctx.strokeStyle = "#1e293b";
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.moveTo(-4, 8); ctx.lineTo(-6, 12);
-      ctx.moveTo(1, 8.5); ctx.lineTo(1, 12.5);
-      ctx.moveTo(6, 7.5); ctx.lineTo(8, 11.5);
-      ctx.stroke();
     } else {
-      const isBoss = ins.type === "boss";
-      const isAedes = ins.type === "aedes";
-      const scale = isBoss ? 1.52 : isAedes ? 1.18 : 1.06;
-      ctx.scale(scale, scale);
-
-      // Jointed vector legs (white-striped on Aedes & Dengue Queen!)
-      const drawLeg = (x1, y1, x2, y2, x3, y3) => {
-        ctx.strokeStyle = isBoss ? "#fda4af" : isAedes ? "#f8fafc" : "#94a3b8";
-        ctx.lineWidth = 1.35;
-        ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
-        ctx.lineTo(x3, y3);
-        ctx.stroke();
-        if (isAedes || isBoss) {
-          ctx.fillStyle = "#0f172a";
-          ctx.fillRect((x1 + x2) / 2 - 1, (y1 + y2) / 2 - 1, 2, 2);
-          ctx.fillRect((x2 + x3) / 2 - 1, (y2 + y3) / 2 - 1, 2, 2);
-        }
-      };
-      drawLeg(-4, 3, -9, 9, -14, 15);
-      drawLeg(0, 4, -2, 10, -5, 16);
-      drawLeg(4, 3, 8, 9, 12, 14);
-
-      // Hind translucent wing
-      ctx.fillStyle = isBoss ? "rgba(254, 202, 202, 0.36)" : "rgba(186, 230, 253, 0.34)";
+      const s = ins.type === "boss" ? 1.52 : ins.type === "aedes" ? 1.18 : 1.06;
+      ctx.fillStyle = ins.type === "boss" ? "rgba(254, 226, 226, 0.56)" : "rgba(224, 242, 254, 0.56)";
       ctx.beginPath();
-      ctx.ellipse(-6, -8.5, 11, 3.8, -0.7 + wingFlap * 0.85, 0, Math.PI * 2);
+      ctx.ellipse(-1.5 * s, -10.5 * s, 13.5 * s, 4.4 * s, -0.32 + wingFlap, 0, Math.PI * 2);
       ctx.fill();
 
-      // Fore fluttering wing with faint sheen & outline
-      ctx.fillStyle = isBoss ? "rgba(254, 226, 226, 0.56)" : "rgba(224, 242, 254, 0.56)";
-      ctx.strokeStyle = isBoss ? "rgba(248, 113, 113, 0.5)" : "rgba(148, 163, 184, 0.45)";
-      ctx.lineWidth = 0.8;
-      ctx.beginPath();
-      ctx.ellipse(-1.5, -10.5, 13.5, 4.4, -0.32 + wingFlap, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      // Curved segmented abdomen
-      const abdColor = isBoss ? "#dc2626" : isAedes ? "#0f172a" : "#475569";
-      const abdHighlight = isBoss ? "#f87171" : isAedes ? "#334155" : "#64748b";
-      const abdGrad = ctx.createLinearGradient(0, -4, 0, 7);
-      abdGrad.addColorStop(0, abdHighlight);
-      abdGrad.addColorStop(1, abdColor);
-      ctx.fillStyle = abdGrad;
-      ctx.beginPath();
-      ctx.ellipse(-7, 2.2, 10.5, 4.3, 0.22, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Crisp Aedes / Queen white warning stripes
-      if (isAedes || isBoss) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.ellipse(-7, 2.2, 10.5, 4.3, 0.22, 0, Math.PI * 2);
-        ctx.clip();
-        ctx.fillStyle = isBoss ? "#fef08a" : "#ffffff";
-        ctx.fillRect(-13.5, -4, 2.1, 13);
-        ctx.fillRect(-9, -4, 2.2, 13);
-        ctx.fillRect(-4.5, -4, 2.1, 13);
-        ctx.restore();
-      }
-
-      // Arched thorax hump
-      ctx.fillStyle = isBoss ? "#991b1b" : isAedes ? "#1e293b" : "#334155";
-      ctx.beginPath();
-      ctx.ellipse(2.5, -1.5, 5.8, 4.8, -0.18, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Head
-      ctx.fillStyle = "#0f172a";
-      ctx.beginPath();
-      ctx.arc(8.5, -1, 4, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Expressive glowing compound eye
-      ctx.fillStyle = isBoss ? "#fde047" : isAedes ? "#ef4444" : "#38bdf8";
-      ctx.beginPath();
-      ctx.arc(9.8, -1.8, 1.75, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "rgba(255,255,255,0.75)";
-      ctx.beginPath();
-      ctx.arc(10.3, -2.4, 0.6, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Fine feathery antennae
-      ctx.strokeStyle = isBoss ? "#fde047" : "#cbd5e1";
-      ctx.lineWidth = 0.9;
-      ctx.beginPath();
-      ctx.moveTo(10, -4.5); ctx.lineTo(14.5, -9);
-      ctx.moveTo(8.5, -4.8); ctx.lineTo(12, -9.8);
-      ctx.stroke();
-
-      // Sharp needle proboscis
-      ctx.strokeStyle = isBoss ? "#fef08a" : "#f87171";
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(12, 0);
-      ctx.lineTo(20.5, 2.5);
-      ctx.stroke();
-
-      // Golden crown & HP pips on Dengue Queen!
-      if (isBoss) {
-        ctx.fillStyle = "#facc15";
-        ctx.strokeStyle = "#92400e";
-        ctx.lineWidth = 0.7;
-        ctx.beginPath();
-        ctx.moveTo(4.5, -5.5);
-        ctx.lineTo(5.2, -10.5);
-        ctx.lineTo(7.4, -7.8);
-        ctx.lineTo(8.6, -11.5);
-        ctx.lineTo(10.2, -7.8);
-        ctx.lineTo(12.2, -10.2);
-        ctx.lineTo(11.8, -5.2);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-
-        // Compact HP indicator pips above Queen
-        const maxHp = 2;
-        const hp = typeof ins.hp === "number" ? ins.hp : maxHp;
-        for (let p = 0; p < maxHp; p++) {
+      if (ins.type === "boss") {
+        const hp = typeof ins.hp === "number" ? ins.hp : 2;
+        for (let p = 0; p < 2; p++) {
           ctx.fillStyle = p < hp ? "#ef4444" : "rgba(15,23,42,0.75)";
           ctx.strokeStyle = "#fde047";
-          ctx.lineWidth = 0.7;
+          ctx.lineWidth = 1;
           ctx.beginPath();
-          ctx.arc(-4 + p * 6, -18, 2.1, 0, Math.PI * 2);
+          ctx.arc((-4 + p * 6) * s, -18 * s, 2.1 * s, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
         }
